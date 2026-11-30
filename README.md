@@ -1,11 +1,13 @@
 # Is it real? (team ratings site)
 
-The web pages for the `nba-stabilization` ratings.  This folder does not import the
-Python package: the only interface is `data/ratings.json`, written by
-`nba-stab export`.
+The web pages of "Is it real?", live at <https://wangsix.github.io/is-it-real/> (GitHub
+Pages: static files, no server).
 
-Live at <https://wangsix.github.io/is-it-real/>: repository `wangsix/is-it-real`,
-served by GitHub Pages (static files, no server).
+The pages are the `site/` folder of `nba_stabilization`, the private repository with the
+Python package that computes the ratings; that folder is published on its own as
+`wangsix/is-it-real`.  The pages do not import the package: the only interface is
+`data/ratings.json`, written by `nba-stab export`.  The commands below run from the root
+of `nba_stabilization`, where this folder is `site/`.
 
 | file | what it is |
 |---|---|
@@ -13,7 +15,7 @@ served by GitHub Pages (static files, no server).
 | `explainer.html` | static walk-through of the method, English and 繁體中文 (EN/中文 switch; `?lang=zh` or the rank page's saved choice picks the start language).  A back link and a contents list (a fixed column on wide screens).  Each section opens with a plain summary, then the formal text.  Numbers are written in by hand |
 | `build.py` | makes one self-contained file with the data inlined (stdlib only) |
 | `og.png`, `og.svg` | the link-preview picture (1200 × 630) and its source |
-| `data/ratings.json` | generated; not in git |
+| `data/ratings.json` | generated.  Not in git in `nba_stabilization`; tracked in `wangsix/is-it-real`, where the daily update commits it |
 | `dist/` | generated; not in git |
 
 ## Build
@@ -22,7 +24,7 @@ served by GitHub Pages (static files, no server).
 uv run nba-stab update            # new games, then site/data/ratings.json
 uv run nba-stab export            # only the JSON, from the stored box scores
 python3 -m http.server --directory site     # http://localhost:8000 (the page fetches the JSON)
-python3 site/build.py             # site/dist/rank.html, one file (for the claude.ai artifact)
+python3 site/build.py             # site/dist/rank.html, one file with the data inlined
 ```
 
 Opening `index.html` from disk (`file://`) cannot fetch the JSON; use the server or
@@ -91,18 +93,20 @@ error, not wrong numbers, when the versions differ.
 
 The public repository `wangsix/is-it-real` is this folder with its history
 (`git subtree split --prefix site`) plus `data/ratings.json`; GitHub Pages deploys
-branch `main`, folder `/`.  Local clone: `~/Repos/is-it-real`.
+branch `main`, folder `/`.
 
-1. Page changes: commit them here, then
-   `git subtree split --prefix site -b site-only` and, in the clone,
-   `git pull --no-rebase --no-edit <path to this repository> site-only` and push.
+1. Page changes: commit them in `nba_stabilization`, then
+   `git subtree split --prefix site -b site-only` and, in a clone of `wangsix/is-it-real`,
+   `git pull --no-rebase --no-edit <path to nba_stabilization> site-only`.  Git writes that
+   path into the merge message, so reword it before pushing
+   (`git commit --amend -m "Merge site changes from nba_stabilization"`), then push.
 2. Data, each day: the `Daily update` GitHub Actions workflow of `nba_stabilization`
-   commits `data/ratings.json` here (see "Daily update" in its README).  By hand:
+   commits `data/ratings.json` to `wangsix/is-it-real` (see "Daily update" in its README).  By hand:
    `uv run nba-stab update`, copy `site/data/ratings.json` to the clone's
    `data/ratings.json`, then commit and push only that file.  The scraped CSVs never
-   go into this repository.
-3. `.nojekyll` makes Pages serve the files as they are.  (Here,
-   `site/data/` is ignored by the root `.gitignore`; the new repository has no such
+   go into `wangsix/is-it-real`.
+3. `.nojekyll` makes Pages serve the files as they are.  (In `nba_stabilization`,
+   `site/data/` is ignored by the root `.gitignore`; `wangsix/is-it-real` has no such
    rule, so it tracks `data/ratings.json`.)
 
 ## Roadmap
@@ -144,7 +148,7 @@ Next, in this order:
    per-game estimates of item 1; useful from about game 20.
 3. **Calibration page.**  How well the estimates at games 10, 20 and 41 predicted
    the rest of past seasons, and the coverage of the 68% / 95% ranges.  Most of the
-   back-test code exists.  Do before the public launch.
+   back-test code exists.
 4. **Rest-of-season projection and seeding odds.**  Simulate the remaining schedule
    from the estimates and their uncertainty: expected wins with a range, a 30 × seed
    probability heatmap, remaining strength of schedule.  Needs the remaining schedule
@@ -159,9 +163,10 @@ Tested and dropped (see the main README):
 - **Luck-adjusted ratings** (opponents' 3PT% and FT% set to the league average).
   They predict the rest of the season worse than the raw ratings at all N.
 
-## Before a public launch
+## Data and trademarks
 
-- Data rights: the box scores come from Basketball-Reference.  Get Sports
-  Reference's permission for a public site built on this data.  Credit the sources.
-- No NBA or team logos without a licence from NBA Properties; use team
-  abbreviations.  State that the site is not affiliated with the NBA.
+- The box scores come from Basketball-Reference.com (Sports Reference LLC), credited in
+  each page's footer.  The scraped box scores are not in `wangsix/is-it-real`;
+  `data/ratings.json` holds season-level values computed from them.
+- No NBA or team logos (they need a licence from NBA Properties): the pages use team
+  abbreviations and say that the site is not affiliated with the NBA.
