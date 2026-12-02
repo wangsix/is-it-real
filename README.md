@@ -122,7 +122,7 @@ value to the best guess and a dotted line on to this season's value.  The cards 
 draw the same marks on the same axis, which covers only these values.  The Teams, Players and Lab
 charts draw the same marks too (`rowMark` in `index.html`), with last season's value in place of
 the expected one and a thin line for the 95% range.  On every page the band is coloured when the
-range excludes the arrow's start: green toward better, red toward worse, teal where neither is
+range excludes the arrow's start: green toward better, red toward worse, blue where neither is
 better (Today keeps its "looks real" test and Players its p ≥ 90%).  On the By stat chart and the
 team page a "Compare with" switch (`state.cmp`) selects the start: the league average, or last
 season's value moved by the league-wide change.  `verdict(st, r, state.cmp)` gives the label and
@@ -144,6 +144,11 @@ Players view.  Checked on 2025-26 as of games 10, 20 and
 41: 17 of the 18 surprise cards moved past the expectation over the rest of the season in the
 direction the card said (the continuity fit includes that season, so this is not a clean
 back-test).
+
+The charts in `explainer.html` are drawn by its script in real pixels: the viewBox is as wide as
+the figure (720 at most), so a 12px label is 12px on a phone too.  Each chart has a narrow layout
+below its own width limit (`chartW`, `narrow`), and all of them are drawn again when the width or
+the language changes (`drawCharts`).
 
 Done: **Tour** (`#tour/TEAM`), three steps with one team's Net Rtg, for a first visit.  It is a
 view without a tab: the header links to it, and Today offers it in one line until it has been
