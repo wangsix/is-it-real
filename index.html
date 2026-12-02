@@ -20,9 +20,10 @@
   /* Layout: header and four tabs. Today (plain-language front page), Teams (grid + team page), Players, and the Lab
      (interval chart per stat, funnel plot, sortable table) with its own control bar.  The tour is a fifth view
      without a tab, opened from the header. */
-  /* Colour roles: every chart draws its marks in ink on a band that is grey, or takes the colour of the
-     row's read (green better, red worse, teal for a style stat or a player's change); selected controls
-     use ink (--ui-sel); better / worse also carry a shape (triangle, ▲▼), not only green / red. */
+  /* Colour roles: every chart draws its marks in ink on a band.  The band is grey, or coloured when the
+     range excludes the arrow's start: green for a change toward better, red toward worse, teal where
+     neither direction is better.  Selected controls use ink (--ui-sel); better / worse also carry a
+     shape (triangle, ▲▼), not only green / red. */
   :root {
     --bg: #f5f2eb;
     --surface: #fffdf9;
@@ -179,6 +180,7 @@
   .chip.neutral { background: var(--neutral-soft); color: var(--muted); }
   .chip.good::before { content: "▲ "; font-size: .75em; vertical-align: .1em; }
   .chip.bad::before { content: "▼ "; font-size: .75em; vertical-align: .1em; }
+  .chip.plain::before { content: none; }   /* the label carries its own ▲▼ (players: the arrow is the direction, the colour is better / worse) */
   .chip.hi { background: var(--accent-soft); color: var(--fg); }
   .mini { width: 100%; height: 26px; display: block; }
   @media (max-width: 620px) {
@@ -416,7 +418,7 @@
       <div class="legend" id="legend2"></div>
       <div class="tc" id="teamCard"></div>
       <div id="tstatus" class="status" aria-live="polite"></div>
-      <p class="note bi blk" style="margin-top:8px"><span lang="en"><b>Clearly</b> and <b>likely</b> show how sure we are that the team is different from the league average. <b>Can't tell yet</b>: the team has not played enough games. Style stats (Pace, 3PAr, FTR, AST%, Opp. 3PAr) say high or low, not better or worse. Click a stat to open it in the Lab.</span><span lang="zh-Hant"><b>明顯</b>和<b>可能</b>表示我們多確定這隊和聯盟平均不同。<b>還看不出</b>：比賽場數還不夠。風格數據（Pace、3PAr、FTR、AST%、Opp. 3PAr）只分偏高或偏低，不分好壞。點數據名稱可在「進階」開啟。</span></p>
+      <p class="note bi blk" style="margin-top:8px"><span lang="en">A coloured band shows a likely change from last season. The label compares the team with the league average: <b>clearly</b> and <b>likely</b> show how sure we are that the team is different from it. <b>Can't tell yet</b>: the team has not played enough games. Style stats (Pace, 3PAr, FTR, AST%, Opp. 3PAr) say high or low, not better or worse. Click a stat to open it in the Lab.</span><span lang="zh-Hant">色帶有顏色，表示和上季相比很可能有變化。標籤則是和聯盟平均比較：<b>明顯</b>和<b>可能</b>表示我們多確定這隊和平均不同。<b>還看不出</b>：比賽場數還不夠。風格數據（Pace、3PAr、FTR、AST%、Opp. 3PAr）只分偏高或偏低，不分好壞。點數據名稱可在「進階」開啟。</span></p>
     </div>
   </section>
 
@@ -577,14 +579,14 @@
     return mk(good ? "good" : "bad", `${level[0]} ${good ? "better" : "worse"}`, `${level[1]}${good ? "較好" : "較差"}`);
   }
 
-  // Lab (By stat) and Teams.  By stat shows one stat, so one kind of read; the team page mixes both kinds.
+  // Lab (By stat) and Teams.  By stat shows one stat, so one kind of colour; the team page mixes both kinds.
   function legend(target) {
     const style = target === "legend" && S().style, both = target === "legend2";
     $(target).innerHTML =
       `<span>${SW.band()} ${B("68% range of true level", "真實水準 68% 區間")}</span>` +
       (state.band2 ? `<span>${SW.wide()} ${B("95% range", "95% 區間")}</span>` : "") +
-      (style ? "" : `<span>${SW.band(TONE.good)}${SW.band(TONE.bad)} ${B("better / worse than average", "優於／差於平均")}</span>`) +
-      (style || both ? `<span>${SW.band(TONE.hi)} ${B("high / low (style stat)", "偏高／偏低（風格數據）")}</span>` : "") +
+      (style ? "" : `<span>${SW.band(TONE.good)}${SW.band(TONE.bad)} ${B("likely better / worse than last season", "很可能比上季好／差")}</span>`) +
+      (style || both ? `<span>${SW.band(TONE.hi)} ${B("likely higher / lower than last season (style stat)", "很可能比上季高／低（風格數據）")}</span>` : "") +
       `<span>${SW.arrow()} ${B("last season → estimate", "上季 → 估計值")}</span>` +
       `<span>${SW.raw()} ${B("this season raw", "本季原始值")}</span>` +
       `<span>${SW.avg()} ${B("league avg, same model", "聯盟平均（同模型）")}</span>`;
@@ -763,7 +765,9 @@
 
   // ---------- marks ----------
   // Every chart draws a row the same way (shareMarks draws it on a canvas).  The band is the likely
-  // range (68%) and carries the weight: grey, or the colour of the row's read (TONE).  With `wide`, a
+  // range (68%) and carries the weight: grey, or coloured (TONE) when it excludes the arrow's start,
+  // which makes the change that the arrow shows a likely one (changeTone; Today and Players have their
+  // own tests of the same thing).  With `wide`, a
   // thin line on each side extends it to the 95% range.  A thin ink arrow runs from the reference value
   // (start tick: the expected value on Today, last season's elsewhere) to the estimate (solid
   // arrowhead); a dotted line covers the rest of the way to this season's value (hollow circle).  A move
@@ -771,6 +775,16 @@
   // (t.exp == null), is a dot.  `titles` adds hover text to the marks.
   const BAND_OP = [.3, .5];   // opacity of the band: grey, and coloured
   const TONE = { good: "var(--good)", bad: "var(--bad)", hi: "var(--accent)" };   // by chip class; "neutral" has none
+  // Lab and Teams: the arrow starts at last season's value, moved by the league-wide change so that it
+  // keeps its gap from the league average (the dashed line).  Without that, a league-wide shift would
+  // show as a change of every team.
+  const lastRef = (st, r) => r.last == null ? null : st.league_mean_last == null ? r.last : baseline(st) + (r.last - st.league_mean_last);
+  // The band's colour there: the range excludes that start.  Green toward better, red toward worse, teal for a style stat.
+  function changeTone(st, r) {
+    const e = est(r), s = sd(r), ref = lastRef(st, r);
+    if (e == null || s == null || ref == null || Math.abs(e - ref) < s) return null;
+    return st.style ? TONE.hi : (e - ref) * better(st) > 0 ? TONE.good : TONE.bad;
+  }
   function rowMark(t, X, cy, c, k = 1, titles, wide) {
     const x1 = X(t.guess), x0 = t.exp == null ? x1 : X(t.exp), xs = X(t.raw), d = x1 - x0, sg = Math.sign(d) || 1;
     const xr = X(t.guess - t.s), xr2 = X(t.guess + t.s), hl = 6.5 * k, hw = 4 * k, col = c || "var(--muted)", op = c ? BAND_OP[1] : BAND_OP[0];
@@ -805,7 +819,7 @@
     const H = top + rows.length * rowH + 8;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H); svg.innerHTML = "";
     const [lo, hi] = domain(st);
-    const X = v => left + (v - lo) / (hi - lo) * (W - left - right);
+    const X = v => left + (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (W - left - right);
     // grid + ticks
     niceTicks(isPct(st) ? lo * 100 : lo, isPct(st) ? hi * 100 : hi, narrow ? 4 : 7).forEach(t => {
       const v = isPct(st) ? t / 100 : t;
@@ -821,7 +835,7 @@
       g.appendChild(el("rect", { class: "bg", x: 0, y, width: W, height: rowH, fill: i % 2 ? "var(--stripe)" : "transparent" }));
       g.appendChild(el("text", { x: 4, y: cy + 4, "font-size": 12, fill: moved ? "var(--accent)" : "var(--muted)", "font-weight": moved ? 600 : 400 }, rk));
       g.appendChild(el("text", { x: narrow ? 22 : 28, y: cy + 5, "font-size": 14, "font-weight": 600, fill: "var(--fg)", style: "font-family: var(--label)" }, r.team));
-      g.insertAdjacentHTML("beforeend", rowMark({ exp: r.last, raw: r.raw, guess: e, s }, X, cy, TONE[verdict(st, r).cls], narrow ? .85 : 1.1, null, state.band2));
+      g.insertAdjacentHTML("beforeend", rowMark({ exp: lastRef(st, r), raw: r.raw, guess: e, s }, X, cy, changeTone(st, r), narrow ? .85 : 1.1, null, state.band2));
       g.appendChild(el("text", { x: W - 4, y: cy + 4, "font-size": 13, fill: "var(--fg)", "text-anchor": "end", "font-variant-numeric": "tabular-nums" }, `${fmt(e, st)} ± ${fmtSd(s, st)}`));
       const open = () => { state.team = r.team; go("byteam"); };
       g.addEventListener("mouseenter", () => showStatus(st, r, rk)); g.addEventListener("focus", () => showStatus(st, r, rk));
@@ -1063,14 +1077,14 @@
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
     const rows = st.rows.filter(x => est(x) != null);
     const [lo, hi] = domain(st);
-    const X = v => 4 + (v - lo) / (hi - lo) * (W - 8);
+    const X = v => 4 + (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (W - 8);
     // every team's tick, with its rank, for the readout under the card (pointer -> nearest tick)
     svg._ticks = sortedRows(st).map((x, i) => ({ team: x.team, v: est(x), s: sd(x), rk: i + 1, x: X(est(x)) }));
     svg._st = st;
     svg.appendChild(el("line", { x1: 4, x2: W - 4, y1: cy, y2: cy, stroke: "var(--line)", "stroke-width": 1 }));
     rows.forEach(x => { if (x.team !== r.team) svg.appendChild(el("line", { x1: X(est(x)), x2: X(est(x)), y1: cy - 5, y2: cy + 5, stroke: "var(--muted)", "stroke-width": 1, opacity: .45 })); });
     svg.appendChild(el("line", { x1: X(baseline(st)), x2: X(baseline(st)), y1: 1, y2: H - 1, stroke: "var(--fg)", "stroke-dasharray": "2 2" }));
-    svg.insertAdjacentHTML("beforeend", rowMark({ exp: r.last, raw: r.raw, guess: est(r), s: sd(r) }, X, cy, TONE[verdict(st, r).cls], 1, null, state.band2));
+    svg.insertAdjacentHTML("beforeend", rowMark({ exp: lastRef(st, r), raw: r.raw, guess: est(r), s: sd(r) }, X, cy, changeTone(st, r), 1, null, state.band2));
     svg._hl = el("line", { x1: 0, x2: 0, y1: 1, y2: H - 1, stroke: "var(--accent)", "stroke-width": 2, visibility: "hidden", "pointer-events": "none" });
     svg.appendChild(svg._hl);
   }
@@ -1437,10 +1451,12 @@
   let pLimit = P_PAGE;
   const fmtP = (v, s, signed) => (signed && v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(s.dec);
   const pctP = p => p >= 0.995 ? ">99%" : Math.floor(p * 100 + 1e-9) + "%";
+  // +1: higher is better, -1: lower is better.  Not listed (MPG, Usage/36, 3PAr, FTr): neither direction is better.
+  const P_BETTER = { "PTS/36": 1, "AST/36": 1, "ORB/36": 1, "DRB/36": 1, "STL/36": 1, "BLK/36": 1, "2P%": 1, "3P%": 1, "FT%": 1, "TS%": 1, "TOV/36": -1 };
   function pVerdict(r) {
-    const up = r.ch > 0, a = up ? "▲ " : "▼ ";
-    if (r.p >= 0.95) return ["hi", a + (up ? "clearly up" : "clearly down"), a + (up ? "明顯上升" : "明顯下降")];
-    if (r.p >= P_REAL) return ["hi", a + (up ? "likely up" : "likely down"), a + (up ? "可能上升" : "可能下降")];
+    const up = r.ch > 0, a = up ? "▲ " : "▼ ", dir = P_BETTER[r.s.name], cls = !dir ? "hi" : r.ch * dir > 0 ? "good" : "bad";
+    if (r.p >= 0.95) return [cls, a + (up ? "clearly up" : "clearly down"), a + (up ? "明顯上升" : "明顯下降")];
+    if (r.p >= P_REAL) return [cls, a + (up ? "likely up" : "likely down"), a + (up ? "可能上升" : "可能下降")];
     return ["neutral", "too early to tell", "言之過早"];   // the same three words as the team pages: clearly, likely, too early
   }
   const pScope = () => {
@@ -1451,7 +1467,8 @@
     $("legend4").innerHTML =
       `<span>${SW.band()} ${B("estimated level from here on, 68% range", "往後水準的估計，68% 區間")}</span>` +
       `<span>${SW.wide()} ${B("95% range", "95% 區間")}</span>` +
-      `<span>${SW.band(TONE.hi)} ${B("change likely real (p ≥ 90%)", "變化應屬真實（p ≥ 90%）")}</span>` +
+      `<span>${SW.band(TONE.good)}${SW.band(TONE.bad)} ${B("likely real change: better / worse", "變化應屬真實：變好／變差")}</span>` +
+      `<span>${SW.band(TONE.hi)} ${B("likely real change, neither is better", "變化應屬真實，沒有好壞之分")}</span>` +
       `<span>${SW.arrow()} ${B("last season → estimate", "上季 → 估計值")}</span>` +
       `<span>${SW.raw()} ${B("this season so far", "本季至今")}</span>`;
   }
@@ -1501,7 +1518,7 @@
       const val = document.createElement("div"); val.className = "val";
       val.innerHTML = `${fmtP(r.last, s)} → ${fmtP(r.now, s)}<small>${T("est.", "估計")} ${fmtP(r.est, s)} ± ${fmtP(r.sd, s)}</small>`;
       const read = document.createElement("div"); read.className = "read";
-      read.innerHTML = `<span class="chip ${v[0]}">${T(v[1], v[2])}</span><small>Δ ${fmtP(r.ch, s, true)} ± ${fmtP(r.ch_sd, s)} · p ${pctP(r.p)}</small>`;
+      read.innerHTML = `<span class="chip plain ${v[0]}">${T(v[1], v[2])}</span><small>Δ ${fmtP(r.ch, s, true)} ± ${fmtP(r.ch_sd, s)} · p ${pctP(r.p)}</small>`;
       row.append(who, stc, pc, val, read); list.appendChild(row);
     });
     if (rows.length > pLimit) btn(T(`Show ${Math.min(P_PAGE, rows.length - pLimit)} more (${rows.length - pLimit} left)`, `再顯示 ${Math.min(P_PAGE, rows.length - pLimit)} 項（還有 ${rows.length - pLimit} 項）`), () => { pLimit += P_PAGE; drawPlayers(); });

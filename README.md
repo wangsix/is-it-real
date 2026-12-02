@@ -121,7 +121,10 @@ the 68% range, coloured (with ▲▼) on the starts that look real, a thin arrow
 value to the best guess and a dotted line on to this season's value.  The cards and the share images
 draw the same marks on the same axis, which covers only these values.  The Teams, Players and Lab
 charts draw the same marks too (`rowMark` in `index.html`), with last season's value in place of
-the expected one, a thin line for the 95% range, and the band in the colour of the row's read.
+the expected one and a thin line for the 95% range.  On every page the band is coloured when the
+range excludes the arrow's start: green toward better, red toward worse, teal where neither is
+better (`changeTone`; Today keeps its "looks real" test and Players its p ≥ 90%).  On the Lab and
+Teams charts the start is last season's value moved by the league-wide change.
 
 Text on the rank page is short and gives the conclusion: one idea per sentence, simple words, the
 same term for the same thing.  Formulas, definitions and back-tests belong in `explainer.html`,
