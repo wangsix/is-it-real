@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <!-- Source of og.png, the link-preview picture (see README.md, "Link preview").  The strip is an
-       illustration of the marks, not data. -->
+       illustration of the marks (see ovArrow in index.html), not data. -->
   <style>
     @import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&amp;family=Barlow+Semi+Condensed:wght@600&amp;family=IBM+Plex+Sans:wght@400;500&amp;display=block");
     .d { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 700; }
@@ -21,14 +21,13 @@
   <text class="b" x="72" y="398" font-size="28" fill="#5d574d">NBA 開季表現：是實力，還是運氣？</text>
 
   <rect x="72" y="428" width="1056" height="112" rx="12" fill="#fffdf9" stroke="#e2dbcd" stroke-width="2"/>
-  <line x1="104" x2="1096" y1="470" y2="470" stroke="#cfc6b5" stroke-width="2"/>
   <line x1="560" x2="560" y1="440" y2="500" stroke="#1b1813" stroke-width="2" stroke-dasharray="5 5"/>
-  <line x1="400" x2="930" y1="470" y2="470" stroke="#b5561f" stroke-width="5" opacity=".45"/>
-  <rect x="600" y="458" width="210" height="24" rx="5" fill="#fffdf9"/>
-  <rect x="600" y="458" width="210" height="24" rx="5" fill="#0e6b6b" opacity=".85"/>
-  <rect x="388" y="458" width="24" height="24" fill="#fffdf9" stroke="#1b1813" stroke-width="3.5"/>
-  <circle cx="930" cy="470" r="12" fill="#fffdf9" stroke="#b5561f" stroke-width="5"/>
-  <rect x="699" y="452" width="12" height="36" fill="#1b1813" stroke="#fffdf9" stroke-width="2"/>
+  <rect x="600" y="454" width="210" height="32" rx="5" fill="#17663a" opacity=".2"/>
+  <line x1="705" x2="930" y1="470" y2="470" stroke="#1b1813" stroke-width="3" stroke-dasharray="4 8" opacity=".55"/>
+  <line x1="400" x2="690" y1="470" y2="470" stroke="#17663a" stroke-width="7"/>
+  <line x1="400" x2="400" y1="456" y2="484" stroke="#1b1813" stroke-width="4.5"/>
+  <polygon points="707,470 688,458 688,482" fill="#17663a"/>
+  <circle cx="930" cy="470" r="10" fill="#fffdf9" stroke="#1b1813" stroke-width="4"/>
   <g class="b" font-size="19" fill="#5d574d" text-anchor="middle">
     <text x="400" y="524">expected</text>
     <text x="560" y="524">league average</text>

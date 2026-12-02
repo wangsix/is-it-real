@@ -1131,25 +1131,50 @@
     const zReal = Math.sign(gap) * (guess - exp) / s;   // > 0: the true level is past the expectation, in the direction of the start
     return { team: r.team, g: r.g, exp, raw: r.raw, guess, s, gap, z, share, zReal, opp, hot: dir * gap > 0 };
   }
+  // The Today page draws one model and one prior, so it does not need the Lab's shared axis (domain):
+  // its own range, only what the marks cover, is about a quarter narrower, which matters at phone width.
+  // The chart, the cards and the share images all use it.
+  const OV_DOMAINS = new Map();
+  function ovDomain(st) {
+    if (OV_DOMAINS.has(st)) return OV_DOMAINS.get(st);
+    let lo = st.league_mean, hi = st.league_mean;
+    st.rows.map(r => ovTeam(st, r)).filter(Boolean).forEach(t => [t.exp, t.raw, t.guess - t.s, t.guess + t.s].forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); }));
+    const pad = (hi - lo) * 0.03, d = [lo - pad, hi + pad];
+    OV_DOMAINS.set(st, d);
+    return d;
+  }
+  // The Today marks, in the chart and the cards (shareMarks draws the same on a canvas).  One arrow from
+  // the expected value (start tick) to the best guess (tip), coloured when the start looks real; a faint
+  // band for the likely range; a dotted line for the rest of the way to this season's value (hollow
+  // circle), the part the best guess does not follow.  A move too short for a shaft keeps its arrowhead,
+  // so the direction stays; no move at all is a dot.  `titles` adds hover text to the marks.
+  function ovArrow(t, X, cy, c, k = 1, titles) {
+    const col = c || "var(--muted)", x0 = X(t.exp), x1 = X(t.guess), xs = X(t.raw), d = x1 - x0, sg = Math.sign(d) || 1;
+    const xr = X(t.guess - t.s), wr = Math.max(1, X(t.guess + t.s) - xr), hl = 7 * k, hw = 4.5 * k;
+    const tt = key => titles ? `<title>${titles[key]}</title>` : "";
+    const tip = Math.abs(d) < 1.5 ? `<circle cx="${x1}" cy="${cy}" r="${3.2 * k}" fill="${col}">${tt("guess")}</circle>`
+      : (Math.abs(d) > hl ? `<line x1="${x0}" x2="${x1 - sg * (hl - 1)}" y1="${cy}" y2="${cy}" stroke="${col}" stroke-width="${2.6 * k}"/>` +
+                            `<line x1="${x0}" x2="${x0}" y1="${cy - 5 * k}" y2="${cy + 5 * k}" stroke="var(--fg)" stroke-width="${1.6 * k}">${tt("exp")}</line>` : "") +
+        `<polygon points="${x1},${cy} ${x1 - sg * hl},${cy - hw} ${x1 - sg * hl},${cy + hw}" fill="${col}">${tt("guess")}</polygon>`;
+    const from = (xs - x1) * sg > 6 * k ? x1 : (xs - x0) * sg < -6 * k ? x0 : null;
+    const rest = from == null ? "" : `<line x1="${from}" x2="${xs}" y1="${cy}" y2="${cy}" stroke="var(--fg)" stroke-width="${1.2 * k}" stroke-dasharray="${1.5 * k} ${3 * k}" opacity=".55"/>`;
+    return `<rect x="${xr}" y="${cy - 6 * k}" width="${wr}" height="${12 * k}" rx="2" fill="${col}" opacity=".2">${tt("range")}</rect>` + rest + tip +
+      `<circle cx="${xs}" cy="${cy}" r="${3.6 * k}" fill="var(--surface)" stroke="var(--fg)" stroke-width="${1.5 * k}">${tt("raw")}</circle>`;
+  }
   // plot width inside a card at the current page width (drawn at true size, so the dots stay round)
   const ovPlotW = () => { const w = $("v-overview").clientWidth || document.querySelector("main").clientWidth; return Math.max(200, w <= 620 ? w - 26 : w - 112 - 16 - 26); };
   function ovParts(st, t, kind) {
-    const [lo, hi] = domain(st), W = ovPlotW();
+    const [lo, hi] = ovDomain(st), W = ovPlotW();
     const X = v => 8 + (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (W - 16);
     const f = v => fmt(v, st), cy = 17, rLo = f(t.guess - t.s), rHi = f(t.guess + t.s);
     const range = T(`likely ${rLo} to ${rHi}`, `可能介於 ${rLo} 到 ${rHi}`);
     const tip = (en, zh) => `<title>${T(en, zh)}</title>`;
-    const xr = X(t.guess - t.s), wr = Math.max(1, X(t.guess + t.s) - xr);
-    // same marks as By stat: solid bar = 68% range, dark tick = estimate, hollow circle = this season
+    const real = !kind && t.zReal >= 1;   // the same test as the chip below and the ▲▼ in the chart
     const svg = `<svg viewBox="0 0 ${W} 34" role="img" aria-label="${t.team}: ${T(`expected ${f(t.exp)}, this season ${f(t.raw)}, best guess ${f(t.guess)}, ${range}`, `季前預期 ${f(t.exp)}，本季 ${f(t.raw)}，最佳估計 ${f(t.guess)}，${range}`)}">` +
-      `<line x1="8" x2="${W - 8}" y1="${cy}" y2="${cy}" stroke="var(--line-strong)"/>` +
-      `<line x1="${X(t.exp)}" x2="${X(t.raw)}" y1="${cy}" y2="${cy}" stroke="var(--raw)" stroke-width="2" opacity=".5"/>` +
-      `<rect x="${xr}" y="${cy - 5}" width="${wr}" height="10" rx="2" fill="var(--surface)"/>` +   // keeps the gap line from showing through the bar
-      `<rect x="${xr}" y="${cy - 5}" width="${wr}" height="10" rx="2" fill="var(--accent)" opacity=".85">${tip(`likely range (68%): ${rLo} to ${rHi}`, `可能範圍（68%）：${rLo} 到 ${rHi}`)}</rect>` +
       `<line x1="${X(st.league_mean)}" x2="${X(st.league_mean)}" y1="2" y2="32" stroke="var(--fg)" stroke-dasharray="2 2"/>` +
-      `<rect x="${X(t.exp) - 5}" y="${cy - 5}" width="10" height="10" fill="var(--surface)" stroke="var(--fg)" stroke-width="1.5">${tip(`expected before the season: ${f(t.exp)}`, `季前預期：${f(t.exp)}`)}</rect>` +
-      `<circle cx="${X(t.raw)}" cy="${cy}" r="5" fill="var(--surface)" stroke="var(--raw)" stroke-width="2">${tip(`this season so far: ${f(t.raw)}`, `本季至今：${f(t.raw)}`)}</circle>` +
-      `<rect x="${X(t.guess) - 2.5}" y="${cy - 7}" width="5" height="14" fill="var(--fg)" stroke="var(--surface)" stroke-width="1">${tip(`best guess: ${f(t.guess)}`, `最佳估計：${f(t.guess)}`)}</rect></svg>`;
+      ovArrow(t, X, cy, real ? (t.hot ? "var(--good)" : "var(--bad)") : null, 1.3, {
+        range: T(`likely range (68%): ${rLo} to ${rHi}`, `可能範圍（68%）：${rLo} 到 ${rHi}`), exp: T(`expected before the season: ${f(t.exp)}`, `季前預期：${f(t.exp)}`),
+        raw: T(`this season so far: ${f(t.raw)}`, `本季至今：${f(t.raw)}`), guess: T(`best guess: ${f(t.guess)}`, `最佳估計：${f(t.guess)}`) }) + `</svg>`;
     const late = t.g >= OV_LATE_G;   // past mid-season it is no longer a "start"
     const label = kind === "early" ? T("Too early to tell", "言之過早") : kind === "flat" ? T("About as expected", "大致符合預期")
       : t.hot ? (late ? T("Above expectation", "優於預期") : T("Hot start", "開季火熱")) : (late ? T("Below expectation", "不如預期") : T("Cold start", "開季低迷"));
@@ -1184,13 +1209,13 @@
   // card kind for one team: before game 5 "early", a start within normal luck "flat", else a surprise (null)
   const ovKind = (t, G) => G < OV_MIN_G ? "early" : Math.abs(t.z) < 1 ? "flat" : null;
   function ovLegend() {
-    const sw = inner => `<svg width="18" height="14" aria-hidden="true">${inner}</svg>`;
-    return `<div class="legend"><span>${sw('<rect x="4" y="2" width="10" height="10" fill="var(--surface)" stroke="var(--fg)" stroke-width="1.5"/>')} ${T("expected before the season", "季前預期")}</span>` +
-      `<span>${sw('<circle cx="9" cy="7" r="5" fill="var(--surface)" stroke="var(--raw)" stroke-width="2"/>')} ${T("this season so far", "本季至今")}</span>` +
-      `<span>${sw('<line x1="1" y1="7" x2="17" y2="7" stroke="var(--raw)" stroke-width="2" opacity=".5"/>')} ${T("the gap between them", "兩者的差距")}</span>` +
-      `<span>${sw('<rect x="6.5" y="1" width="5" height="12" fill="var(--fg)"/>')} ${T("best guess", "最佳估計")}</span>` +
-      `<span>${sw('<rect x="1" y="3" width="16" height="8" rx="2" fill="var(--accent)" opacity=".85"/>')} ${T("likely range (68%)", "可能範圍（68%）")}</span>` +
-      `<span>${sw('<line x1="9" y1="0" x2="9" y2="14" stroke="var(--fg)" stroke-dasharray="2 2"/>')} ${T("league average", "聯盟平均")}</span></div>`;
+    const sw = (inner, w = 26) => `<svg width="${w}" height="14" aria-hidden="true">${inner}</svg>`;
+    const arrow = col => `<line x1="2" x2="2" y1="2" y2="12" stroke="var(--fg)" stroke-width="1.6"/><line x1="2" x2="17" y1="7" y2="7" stroke="${col}" stroke-width="2.6"/><polygon points="24,7 17,2.5 17,11.5" fill="${col}"/>`;
+    return `<div class="legend"><span>${sw(arrow("var(--muted)"))} ${T("expected → best guess", "季前預期 → 最佳估計")}</span>` +
+      `<span>${sw('<line x1="1" x2="15" y1="7" y2="7" stroke="var(--fg)" stroke-width="1.2" stroke-dasharray="1.5 3" opacity=".55"/><circle cx="20" cy="7" r="3.6" fill="var(--surface)" stroke="var(--fg)" stroke-width="1.5"/>')} ${T("this season so far", "本季至今")}</span>` +
+      `<span>${sw('<rect x="1" y="1" width="24" height="12" rx="2" fill="var(--muted)" opacity=".25"/>')} ${T("likely range (68%)", "可能範圍（68%）")}</span>` +
+      `<span>${sw(arrow("var(--good)"))}${sw(arrow("var(--bad)"))} ${T("looks real", "看來是真的")}</span>` +
+      `<span>${sw('<line x1="9" y1="0" x2="9" y2="14" stroke="var(--fg)" stroke-dasharray="2 2"/>', 18)} ${T("league average", "聯盟平均")}</span></div>`;
   }
   // The answer first: which of the biggest surprises the best guess says are real (one hot, one cold).
   function ovHeadline(G, phase, big) {
@@ -1207,39 +1232,36 @@
     if (c) return T(`${G} games in: ${c.team}'s cold start looks real`, `開季 ${G} 場：${c.team} 的低迷開季看來是真的`);
     return T(`${G} games in: no start looks real yet`, `開季 ${G} 場：還沒有哪隊的開季表現看來是真的`);
   }
-  // Every team on one axis: expected (square), this season (circle), best guess with its likely range.
-  // The method in one picture: each best guess sits between the two, closer to the circle as games pile up.
+  // Every team on one axis, one arrow each (ovArrow): from the expected value to the best guess, with
+  // its likely range and this season's value.  The method in one picture: each best guess sits between
+  // the expected value and this season's, closer to this season's as games pile up.
   function drawHero(st, all, big, early) {
     const box = $("ovHero");
     const rows = all.slice().sort((a, b) => (st.lower_is_better ? -1 : 1) * (b.guess - a.guess));
     const W = Math.max(300, box.clientWidth - 30), narrow = W < 560;
     const left = narrow ? 42 : 52, right = narrow ? 46 : 60, top = 22, rowH = narrow ? 19 : 18, H = top + rows.length * rowH + 6;
-    const [lo, hi] = domain(st), X = v => left + (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (W - left - right);
+    const [lo, hi] = ovDomain(st), X = v => left + (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (W - left - right);
     const flag = new Map(big.filter(t => t.zReal >= 1).map(t => [t.team, t.hot ? "var(--good)" : "var(--bad)"]));
     let g = "";
     niceTicks(lo, hi, narrow ? 4 : 6).forEach(t => {
       g += `<line x1="${X(t)}" x2="${X(t)}" y1="${top - 4}" y2="${H - 4}" stroke="var(--line)"/>` +
-           `<text x="${X(t)}" y="${top - 9}" font-size="11.5" fill="var(--muted)" text-anchor="middle">${(signedStat(st) && t > 0 ? "+" : "") + t}</text>`;
+           (X(t) + 12 > W - 64 ? "" :   // no tick label under the column header
+           `<text x="${X(t)}" y="${top - 9}" font-size="11.5" fill="var(--muted)" text-anchor="middle">${(signedStat(st) && t > 0 ? "+" : "") + t}</text>`);
     });
     g += `<text x="${W - 2}" y="${top - 9}" font-size="11.5" fill="var(--muted)" text-anchor="end">${T("best guess", "最佳估計")}</text>`;
     rows.forEach((t, i) => {
       const y = top + i * rowH, cy = y + rowH / 2, f = v => fmt(v, st), c = flag.get(t.team);
-      const xr = X(t.guess - t.s), wr = Math.max(1, X(t.guess + t.s) - xr);
       g += `<g class="row-hit" tabindex="0" role="button" data-team="${t.team}" aria-label="${t.team}: ${T(`expected ${f(t.exp)}, this season ${f(t.raw)}, best guess ${f(t.guess)}. Enter opens the team page.`, `季前預期 ${f(t.exp)}，本季 ${f(t.raw)}，最佳估計 ${f(t.guess)}。按 Enter 開啟球隊頁。`)}">` +
         `<rect class="bg" x="0" y="${y}" width="${W}" height="${rowH}" fill="${i % 2 ? "var(--stripe)" : "transparent"}"/>` +
         `<text x="4" y="${cy + 4.5}" font-size="13.5" font-weight="600" style="font-family: var(--label)" fill="${c || "var(--fg)"}">${t.team}${c ? (t.hot ? " ▲" : " ▼") : ""}</text>` +
-        `<line x1="${X(t.exp)}" x2="${X(t.raw)}" y1="${cy}" y2="${cy}" stroke="var(--raw)" stroke-width="2" opacity=".45"/>` +
-        `<rect x="${xr}" y="${cy - 4}" width="${wr}" height="8" rx="2" fill="var(--accent)" opacity=".85"/>` +
-        `<rect x="${X(t.exp) - 4}" y="${cy - 4}" width="8" height="8" fill="var(--surface)" stroke="var(--fg)" stroke-width="1.3"/>` +
-        `<circle cx="${X(t.raw)}" cy="${cy}" r="4" fill="var(--surface)" stroke="var(--raw)" stroke-width="2"/>` +
-        `<rect x="${X(t.guess) - 2}" y="${cy - 6}" width="4" height="12" fill="var(--fg)" stroke="var(--surface)" stroke-width="1"/>` +
+        ovArrow(t, X, cy, c, narrow ? .85 : 1) +
         `<text x="${W - 2}" y="${cy + 4}" font-size="12.5" fill="var(--fg)" text-anchor="end" style="font-variant-numeric: tabular-nums">${f(t.guess)}</text></g>`;
     });
     g += `<line x1="${X(st.league_mean)}" x2="${X(st.league_mean)}" y1="${top - 4}" y2="${H - 4}" stroke="var(--fg)" stroke-dasharray="3 3" pointer-events="none"/>`;
     box.className = "panel hero";
     box.innerHTML = `<h3>${T("Every team: expected, so far, and our best guess", "全部球隊：季前預期、本季至今，以及最佳估計")}</h3>` +
-      `<p class="hint">${T(`Point margin per 100 possessions, best first. Each best guess sits between what we expected and what the team has played so far, and moves toward this season as games pile up. ▲▼ marks a start that looks real. Click a team for its page.`,
-                           `每 100 回合淨勝分，由高到低。每個最佳估計都落在季前預期和本季表現之間，比賽越多越靠近本季。▲▼ 標出看來是真的開季表現。點球隊開啟球隊頁。`)}</p>` + ovLegend() +
+      `<p class="hint">${T(`Point margin per 100 possessions, best first. Each arrow runs from what we expected to our best guess, which moves toward this season's value as games pile up. ▲▼ and a coloured arrow mark a start that looks real. Click a team for its page.`,
+                           `每 100 回合淨勝分，由高到低。每個箭頭從季前預期指向最佳估計；比賽越多，最佳估計越靠近本季表現。▲▼ 和有顏色的箭頭標出看來是真的開季表現。點球隊開啟球隊頁。`)}</p>` + ovLegend() +
       `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${T("Expected, this season and best guess for every team", "每隊的季前預期、本季與最佳估計")}">${g}</svg>` +
       `<div class="status" id="heroStatus" aria-live="polite"></div>`;
     // readout under the chart: the numbers behind the marks of the hovered (or tapped) team, all of
@@ -1526,23 +1548,28 @@
     text(SITE, pad, H - 18, `600 14px ${fam.label}`, col.fg);
     text(T("Data: Basketball-Reference.com", "資料：Basketball-Reference.com"), W - pad, H - 18, `400 11.5px ${fam.body}`, col.muted, "right");
   }
-  // one team's marks, as on the page: gap line, likely range, expected, this season, best guess
-  function shareMarks(P, t, X, cy, k) {
-    const { c, col, rrect, line } = P;
-    c.globalAlpha = .45; line(X(t.exp), cy, X(t.raw), cy, col.raw, 2 * k); c.globalAlpha = 1;
-    const xr = X(t.guess - t.s), wr = Math.max(1, X(t.guess + t.s) - xr);
-    c.globalAlpha = .85; rrect(xr, cy - 4 * k, wr, 8 * k, 2 * k); c.fillStyle = col.accent; c.fill(); c.globalAlpha = 1;
-    c.fillStyle = col.surface; c.strokeStyle = col.fg; c.lineWidth = 1.3 * k;
-    c.beginPath(); c.rect(X(t.exp) - 4 * k, cy - 4 * k, 8 * k, 8 * k); c.fill(); c.stroke();
-    c.beginPath(); c.arc(X(t.raw), cy, 4 * k, 0, 2 * Math.PI); c.strokeStyle = col.raw; c.lineWidth = 2 * k; c.fill(); c.stroke();
-    c.beginPath(); c.rect(X(t.guess) - 2 * k, cy - 6 * k, 4 * k, 12 * k); c.fillStyle = col.fg; c.strokeStyle = col.surface; c.lineWidth = k; c.fill(); c.stroke();
+  // one team's marks, as on the page (ovArrow): likely range, dotted rest, start tick, arrow, this season
+  function shareMarks(P, t, X, cy, k, tone) {
+    const { c, col, rrect, line } = P, ink = tone || col.muted, x0 = X(t.exp), x1 = X(t.guess), xs = X(t.raw), d = x1 - x0, sg = Math.sign(d) || 1;
+    const xr = X(t.guess - t.s), wr = Math.max(1, X(t.guess + t.s) - xr), hl = 7 * k, hw = 4.5 * k;
+    c.globalAlpha = .2; rrect(xr, cy - 6 * k, wr, 12 * k, 2 * k); c.fillStyle = ink; c.fill(); c.globalAlpha = 1;
+    const from = (xs - x1) * sg > 6 * k ? x1 : (xs - x0) * sg < -6 * k ? x0 : null;
+    if (from != null) { c.globalAlpha = .55; line(from, cy, xs, cy, col.fg, 1.2 * k, [1.5 * k, 3 * k]); c.globalAlpha = 1; }
+    if (Math.abs(d) < 1.5) { c.beginPath(); c.arc(x1, cy, 3.2 * k, 0, 2 * Math.PI); c.fillStyle = ink; c.fill(); }
+    else {
+      if (Math.abs(d) > hl) { line(x0, cy, x1 - sg * (hl - 1), cy, ink, 2.6 * k); line(x0, cy - 5 * k, x0, cy + 5 * k, col.fg, 1.6 * k); }
+      c.beginPath(); c.moveTo(x1, cy); c.lineTo(x1 - sg * hl, cy - hw); c.lineTo(x1 - sg * hl, cy + hw); c.closePath(); c.fillStyle = ink; c.fill();
+    }
+    c.beginPath(); c.arc(xs, cy, 3.6 * k, 0, 2 * Math.PI); c.fillStyle = col.surface; c.strokeStyle = col.fg; c.lineWidth = 1.5 * k; c.fill(); c.stroke();
   }
   // legend swatches, the same shapes as shareMarks; each draws itself centred on (x + 8, y)
   const SHARE_KEY = [
-    [(P, x, y) => { P.c.beginPath(); P.c.rect(x + 3.5, y - 4.5, 9, 9); P.c.fillStyle = P.col.surface; P.c.strokeStyle = P.col.fg; P.c.lineWidth = 1.3; P.c.fill(); P.c.stroke(); }, "expected before the season", "季前預期"],
-    [(P, x, y) => { P.c.beginPath(); P.c.arc(x + 8, y, 4.5, 0, 2 * Math.PI); P.c.fillStyle = P.col.surface; P.c.strokeStyle = P.col.raw; P.c.lineWidth = 2; P.c.fill(); P.c.stroke(); }, "this season so far", "本季至今"],
-    [(P, x, y) => { P.c.fillStyle = P.col.fg; P.c.fillRect(x + 6, y - 6, 4, 12); }, "best guess", "最佳估計"],
-    [(P, x, y) => { P.c.globalAlpha = .85; P.rrect(x, y - 4, 16, 8, 2); P.c.fillStyle = P.col.accent; P.c.fill(); P.c.globalAlpha = 1; }, "likely range (68%)", "可能範圍（68%）"],
+    [(P, x, y) => P.line(x + 8, y - 6, x + 8, y + 6, P.col.fg, 1.6), "expected before the season", "季前預期"],
+    [(P, x, y) => { P.c.globalAlpha = .55; P.line(x, y, x + 8, y, P.col.fg, 1.2, [1.5, 3]); P.c.globalAlpha = 1;
+                    P.c.beginPath(); P.c.arc(x + 12, y, 3.6, 0, 2 * Math.PI); P.c.fillStyle = P.col.surface; P.c.strokeStyle = P.col.fg; P.c.lineWidth = 1.5; P.c.fill(); P.c.stroke(); }, "this season so far", "本季至今"],
+    [(P, x, y) => { P.line(x, y, x + 10, y, P.col.muted, 2.6);
+                    P.c.beginPath(); P.c.moveTo(x + 16, y); P.c.lineTo(x + 9, y - 4.5); P.c.lineTo(x + 9, y + 4.5); P.c.closePath(); P.c.fillStyle = P.col.muted; P.c.fill(); }, "best guess", "最佳估計"],
+    [(P, x, y) => { P.c.globalAlpha = .25; P.rrect(x, y - 6, 16, 12, 2); P.c.fillStyle = P.col.muted; P.c.fill(); P.c.globalAlpha = 1; }, "likely range (68%)", "可能範圍（68%）"],
     [(P, x, y) => P.line(x + 8, y - 7, x + 8, y + 7, P.col.fg, 1, [2, 2]), "league average", "聯盟平均"],
   ];
   function shareLeague() {
@@ -1551,7 +1578,7 @@
     let y = pad + 56;
     wrap($("ovHead").textContent, `700 30px ${fam.display}`, W - 2 * pad).slice(0, 3).forEach(l => { text(l, pad, y, `700 30px ${fam.display}`, col.fg); y += 32; });
     y -= 12;
-    wrap(T("Point margin per 100 possessions, best first. ▲▼ marks a start that looks real.", "每 100 回合淨勝分，由高到低。▲▼ 標出看來是真的開季表現。"), `400 12.5px ${fam.body}`, W - 2 * pad)
+    wrap(T("Point margin per 100 possessions, best first. ▲▼ and a coloured arrow: a start that looks real.", "每 100 回合淨勝分，由高到低。▲▼ 和有顏色的箭頭：看來是真的開季表現。"), `400 12.5px ${fam.body}`, W - 2 * pad)
       .slice(0, 2).forEach(l => { text(l, pad, y, `400 12.5px ${fam.body}`, col.muted); y += 17; });
     y += 3;
     let x = pad; const kf = `400 11.5px ${fam.body}`;
@@ -1564,7 +1591,7 @@
     const rows = all.slice().sort((a, b) => (st.lower_is_better ? -1 : 1) * (b.guess - a.guess));
     const top = y + 12, bottom = H - 52, head = 20, rowH = Math.min(18, (bottom - top - head - 8) / rows.length), k = Math.min(1, rowH / 16);
     rrect(pad, top, W - 2 * pad, head + rows.length * rowH + 8, 8); c.fillStyle = col.surface; c.fill(); c.strokeStyle = col.line; c.lineWidth = 1; c.stroke();
-    const left = pad + 54, right = W - pad - 44, [lo, hi] = domain(st), X = v => left + (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (right - left);
+    const left = pad + 54, right = W - pad - 44, [lo, hi] = ovDomain(st), X = v => left + (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (right - left);
     const y0 = top + head, y1 = y0 + rows.length * rowH, fs = Math.min(13, rowH * .82);
     const flag = new Map(big.filter(t => t.zReal >= 1).map(t => [t.team, t.hot ? col.good : col.bad]));
     rows.forEach((t, i) => { if (i % 2) { c.fillStyle = col.stripe; c.fillRect(pad + 1, y0 + i * rowH, W - 2 * pad - 2, rowH); } });
@@ -1577,7 +1604,7 @@
     rows.forEach((t, i) => {
       const cy = y0 + (i + .5) * rowH, f = flag.get(t.team);
       text(t.team + (f ? (t.hot ? " ▲" : " ▼") : ""), pad + 8, cy + fs * .36, `600 ${fs}px ${fam.label}`, f || col.fg);
-      shareMarks(P, t, X, cy, k);
+      shareMarks(P, t, X, cy, k, f);
       text(fmt(t.guess, st), W - pad - 8, cy + fs * .36, `500 ${fs * .93}px ${fam.body}`, col.fg, "right");
     });
     return { cv: P.cv, name: `is-it-real-${DATA.through || DATA.season}.png`, title: $("ovHead").textContent,
@@ -1598,15 +1625,14 @@
       text(label, W - pad - w / 2, pad + 65, cf, cls === "neutral" ? col.muted : col[cls], "center");
     }
     // the strip, on the same axis as the page
-    const py = pad + 124, cy = py + 38, [lo, hi] = domain(st), X = v => pad + 18 + (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (W - 2 * pad - 36);
+    const py = pad + 124, cy = py + 38, [lo, hi] = ovDomain(st), X = v => pad + 18 + (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (W - 2 * pad - 36);
     rrect(pad, py, W - 2 * pad, 76, 8); c.fillStyle = col.surface; c.fill(); c.strokeStyle = col.line; c.lineWidth = 1; c.stroke();
-    line(pad + 18, cy, W - pad - 18, cy, col["line-strong"]);
     line(X(st.league_mean), py + 8, X(st.league_mean), py + 68, col.fg, 1, [3, 3]);
-    shareMarks(P, t, X, cy, 2);
-    // the three numbers, each under its own mark shape
+    shareMarks(P, t, X, cy, 2, cd.chipC && cd.chipC[0] !== "neutral" ? col[cd.chipC[0]] : null);
+    // the three numbers, each under its own mark shape, in the order the marks read: expected, best guess, this season
     const cw = (W - 2 * pad) / 3, ny = py + 102;
-    [[0, f(t.exp), ""], [1, f(t.raw), ""],
-     [2, f(t.guess), T(`likely ${f(t.guess - t.s)} to ${f(t.guess + t.s)}`, `可能介於 ${f(t.guess - t.s)} 到 ${f(t.guess + t.s)}`)]].forEach(([i, num, extra], j) => {
+    [[0, f(t.exp), ""], [2, f(t.guess), T(`likely ${f(t.guess - t.s)} to ${f(t.guess + t.s)}`, `可能介於 ${f(t.guess - t.s)} 到 ${f(t.guess + t.s)}`)],
+     [1, f(t.raw), ""]].forEach(([i, num, extra], j) => {
       const x = pad + j * cw, key = SHARE_KEY[i];
       key[0](P, x, ny - 4); text(T(key[1], key[2]), x + 22, ny, `400 13.5px ${fam.body}`, col.muted);
       const nw = text(num, x, ny + 42, `700 40px ${fam.display}`, col.fg);

@@ -116,8 +116,10 @@ every load, so it follows each `nba-stab update` with no extra step.  It always 
 with the Continuity prior and Net Rtg.  The headline gives the answer: before game 5 "too early to
 tell"; to game 40 the surprise with the largest (guess − expected)/SD on each side whose start
 "looks real" (≥ 1), e.g. "12 games in: MIN's hot start and CHO's cold one look real"; from game 41
-the same as "really is better / worse than expected".  Then one chart with every team (expected,
-this season, best guess and 68% range, ▲▼ on the starts that look real), up to three hot and
+the same as "really is better / worse than expected".  Then one chart with every team: an arrow
+from the expected value to the best guess, coloured (with ▲▼) on the starts that look real, a band
+for the 68% range and a dotted line on to this season's value.  The cards and the share images
+draw the same marks on the same axis, which covers only these values.  Then up to three hot and
 three cold surprise cards (|raw − expected| ≥ one sampling SD, largest first), a card for a
 chosen team, a signal meter n/(n+k) for seven stats at the median games played (shown as
 skill % · luck %), and a Players count.  Each card gives the expected value (`P mean`), the
