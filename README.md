@@ -123,7 +123,7 @@ draw the same marks on the same axis, which covers only these values.  The Teams
 charts draw the same marks too (`rowMark` in `index.html`), with last season's value in place of
 the expected one and a thin line for the 95% range.  On every page the band is coloured when the
 range excludes the arrow's start: green toward better, red toward worse; where neither is
-better, green for higher and red for lower (Today keeps its "looks real" test and Players its p ≥ 90%).  On the By stat chart and the
+better, green for higher and red for lower, and blue for Opp. 3PAr in both directions (`NO_DIR`; Today keeps its "looks real" test and Players its p ≥ 90%).  On the By stat chart and the
 team page a "Compare with" switch (`state.cmp`) selects the start: the league average, or last
 season's value moved by the league-wide change.  `verdict(st, r, state.cmp)` gives the label and
 the band's colour for either.  The switch must not move the chart: legend labels that depend on it
