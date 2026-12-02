@@ -276,8 +276,8 @@
     <thead><tr><th><span lang="en">stat</span><span lang="zh-Hant">數據</span></th><th><span lang="en">k (games)</span><span lang="zh-Hant">k（場）</span></th><th><span lang="en">rel after 7</span><span lang="zh-Hant">7 場後信度</span></th><th>N<sub>in</sub></th><th>N<sub>out</sub></th><th>Narsu 2017</th></tr></thead>
     <tbody></tbody>
   </table></div>
-  <p class="small" lang="en">Pace, 3PAr, FTR, AST% and Opp. 3PAr are style stats: a higher value is not better or worse. The other stats measure quality. Narsu's KOBE and SHAC shot-quality stats need player-tracking data, so they are not included.</p>
-  <p class="small" lang="zh-Hant">Pace、3PAr、FTR、AST%、Opp. 3PAr 是風格數據：數值高不表示較好或較差。其他數據衡量的是好壞。Narsu 表中的 KOBE、SHAC 投籃品質數據需要球員追蹤資料，所以沒有收錄。</p>
+  <p class="small" lang="en">Pace, 3PAr, FTR and AST% are style stats: a higher value is not better or worse. The other stats measure quality. Opp. 3PAr is counted as better when lower. That is a convention: its link with Def Rtg is weak (r = +0.05 over 2015-16 to 2024-25). Narsu's KOBE and SHAC shot-quality stats need player-tracking data, so they are not included.</p>
+  <p class="small" lang="zh-Hant">Pace、3PAr、FTR、AST% 是風格數據：數值高不表示較好或較差。其他數據衡量的是好壞。Opp. 3PAr 算作越低越好。這是慣例：它和 Def Rtg 的關聯很弱（2015-16 至 2024-25 的相關為 +0.05）。Narsu 表中的 KOBE、SHAC 投籃品質數據需要球員追蹤資料，所以沒有收錄。</p>
   <details>
     <summary><span lang="en">Stat definitions</span><span lang="zh-Hant">數據定義</span></summary>
     <div class="wrap"><table class="defs" id="defTable"><tbody></tbody></table></div>
@@ -522,7 +522,7 @@
     ["ORB%", "Offensive rebounds ÷ (offensive rebounds + opponents' defensive rebounds): the share of own misses recovered.", "進攻籃板 ÷ (進攻籃板 + 對手防守籃板)：搶回己方投籃不進的比例。"],
     ["DRB%", "Defensive rebounds ÷ (defensive rebounds + opponents' offensive rebounds).", "防守籃板 ÷ (防守籃板 + 對手進攻籃板)。"],
     ["REB%", "All rebounds ÷ all rebounds by both teams (BR: TRB%).", "總籃板 ÷ 兩隊總籃板（BR 寫作 TRB%）。"],
-    ["Opp. …", "The same stat for the team's opponents: a measure of defence. Opp. TOV% is better when higher; the opponent shooting and free-throw stats are better when lower; Opp. 3PAr is a style stat.", "對手的同一項數據，用來衡量防守。Opp. TOV% 越高越好；對手命中率與罰球率越低越好；Opp. 3PAr 是風格數據。"],
+    ["Opp. …", "The same stat for the team's opponents: a measure of defence. Opp. TOV% is better when higher; the opponent shooting and free-throw stats and Opp. 3PAr are better when lower.", "對手的同一項數據，用來衡量防守。Opp. TOV% 越高越好；對手命中率、罰球率與 Opp. 3PAr 越低越好。"],
   ];
   const CURVE_N = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,22,24,26,28,30,33,36,41,46,51,56,61,66,71];
   const R_IN = [0.303,0.448,0.487,0.556,0.601,0.61,0.648,0.685,0.702,0.714,0.734,0.75,0.766,0.794,0.804,0.816,0.828,0.828,0.832,0.844,0.858,0.861,0.872,0.884,0.892,0.897,0.909,0.927,0.94,0.956,0.968,0.975,0.981,0.989];
