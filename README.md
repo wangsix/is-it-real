@@ -11,7 +11,7 @@ of `nba_stabilization`, where this folder is `site/`.
 
 | file | what it is |
 |---|---|
-| `index.html` | the rank page: tabs Today, Teams, Players and Lab (By stat, Funnel, Table).  Loads `data/ratings.json`.  Addresses `#today`, `#teams`, `#players`, `#lab`, `#bystat`, `#funnel`, `#table` (the older `#overview` and `#byteam` still work).  Deep links: `#teams/MIN` (a team's page), `#players/MIN` (a team's players), `#players/<name>` (name search), `#bystat/Net%20Rtg` (a stat; also `#funnel/…`, `#table/…`).  The address bar follows the team, filter or stat on screen |
+| `index.html` | the rank page: tabs Today, Teams, Players and Lab (By stat, Funnel, Table).  Loads `data/ratings.json`.  Addresses `#today`, `#teams`, `#players`, `#lab`, `#bystat`, `#funnel`, `#table`, `#tour` (the older `#overview` and `#byteam` still work).  Deep links: `#teams/MIN` (a team's page), `#tour/MIN` (the tour with that team), `#players/MIN` (a team's players), `#players/<name>` (name search), `#bystat/Net%20Rtg` (a stat; also `#funnel/…`, `#table/…`).  The address bar follows the team, filter or stat on screen |
 | `explainer.html` | static walk-through of the method, English and 繁體中文 (EN/中文 switch; `?lang=zh` or the rank page's saved choice picks the start language).  A back link and a contents list (a fixed column on wide screens).  Each section opens with a plain summary, then the formal text.  Numbers are written in by hand |
 | `build.py` | makes one self-contained file with the data inlined (stdlib only) |
 | `og.png`, `og.svg` | the link-preview picture (1200 × 630) and its source |
@@ -116,9 +116,9 @@ every load, so it follows each `nba-stab update` with no extra step.  It always 
 with the Continuity prior and Net Rtg.  The headline gives the answer: before game 5 "too early to
 tell"; to game 40 the surprise with the largest (guess − expected)/SD on each side whose start
 "looks real" (≥ 1), e.g. "12 games in: MIN's hot start and CHO's cold one look real"; from game 41
-the same as "really is better / worse than expected".  Then one chart with every team: an arrow
-from the expected value to the best guess, coloured (with ▲▼) on the starts that look real, a band
-for the 68% range and a dotted line on to this season's value.  The cards and the share images
+the same as "really is better / worse than expected".  Then one chart with every team: a band for
+the 68% range, coloured (with ▲▼) on the starts that look real, a thin arrow from the expected
+value to the best guess and a dotted line on to this season's value.  The cards and the share images
 draw the same marks on the same axis, which covers only these values.  Then up to three hot and
 three cold surprise cards (|raw − expected| ≥ one sampling SD, largest first), a card for a
 chosen team, a signal meter n/(n+k) for seven stats at the median games played (shown as
@@ -131,6 +131,16 @@ Players view.  Checked on 2025-26 as of games 10, 20 and
 41: 17 of the 18 surprise cards moved past the expectation over the rest of the season in the
 direction the card said (the continuity fit includes that season, so this is not a clean
 back-test).
+
+Done: **Tour** (`#tour/TEAM`), three steps with one team's Net Rtg, for a first visit.  It is a
+view without a tab: the header links to it, and Today offers it in one line until it has been
+opened or dismissed (`tourSeen` in the saved state).  Step 1 gives the expected value and this
+season's and asks for a guess of the true level on a slider.  Step 2 shows the best guess and its
+68% range with the Today marks, next to that guess.  Step 3 is a games slider: the weight on this
+season is n/(n+K) with the team's own K (from `P w`: K = g·(1 − w)/w), drawn as the same marks at
+n games, and the signal meter for the seven stats at n games.  Step 3 is the season-average
+shrinkage without the opponent term, so at today's games it differs a little from the page's best
+guess; the step says so.  The guess and the step are not saved.
 
 Done: **Funnel** view.  Each team's raw value against games played (√ scale), with
 95% and 99.8% noise bands (league average ± z·σ_e/√n) and a count of teams outside

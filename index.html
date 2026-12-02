@@ -18,7 +18,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
   /* Layout: header and four tabs. Today (plain-language front page), Teams (grid + team page), Players, and the Lab
-     (interval chart per stat, funnel plot, sortable table) with its own control bar. */
+     (interval chart per stat, funnel plot, sortable table) with its own control bar.  The tour is a fifth view
+     without a tab, opened from the header. */
   /* Colour roles: teal is reserved for the estimate (data); selected controls use ink (--ui-sel);
      better / worse also carry a shape (triangle, ▲▼), not only green / red. */
   :root {
@@ -82,7 +83,7 @@
   /* header: title and the two utilities on one row, the date line and "How it works" under them */
   header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; }
   header .sub { grid-column: 1; }
-  header a.howlink { grid-column: 2; justify-self: end; }
+  header .hlinks { grid-column: 2; justify-self: end; display: flex; gap: 14px; }
   .themebtn { font: inherit; font-size: 15px; line-height: 1; width: 30px; height: 26px; border: 1px solid var(--line-strong); border-radius: 6px;
               background: var(--surface); color: var(--muted); cursor: pointer; padding: 0; }
   .themebtn:hover { color: var(--fg); border-color: var(--muted); }
@@ -232,6 +233,7 @@
   /* Today: one chart with every team (expected, start, best guess) */
   .ov h2 { font-size: 34px; max-width: 26ch; }
   #ovHero svg { width: 100%; display: block; }
+  #ovHero .legend svg { width: auto; display: inline-block; }
   #ovHero svg text { font-family: var(--body); }
   .hero { padding: 12px 14px; }
   .hero .status { margin: 6px -14px -12px; padding: 8px 14px; }
@@ -304,6 +306,31 @@
     .prow .stat small { display: inline; margin-left: 6px; }
     input[type=search] { width: 120px; }
   }
+  /* tour: three steps with one team (your guess, the model's answer, why) */
+  .invite { margin: 10px 0 0; font-size: 14.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+  .invite button { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: var(--accent); }
+  .invite button.go { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  .invite button.x { color: var(--muted); font-size: 17px; line-height: 1; padding: 0 4px; }
+  .tour { padding: 14px 16px; display: grid; gap: 12px; }
+  .tour .thead { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13px; color: var(--muted); }
+  .tour .stepno { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; }
+  .tour .thead button { font: inherit; font-family: var(--label); font-size: 14px; font-weight: 600; padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--fg); cursor: pointer; }
+  .tour .thead button:hover { border-color: var(--muted); }
+  .tour h2:focus { outline: none; }
+  .tour p { margin: 0; max-width: 74ch; }
+  .tour p b { font-weight: 600; }
+  .tour p.read { font-variant-numeric: tabular-nums; min-height: 1.45em; }
+  .tour svg.strip { width: 100%; display: block; }
+  .tour svg.strip text { font-family: var(--body); }
+  .tour .games { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; align-items: center; max-width: 620px; font-variant-numeric: tabular-nums; }
+  .tour .games b { display: inline-block; min-width: 2ch; text-align: right; }
+  .tour .btn.pri { background: var(--accent); color: var(--surface); }
+  .tour input[type=range] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 30px; margin: 0; padding: 0; background: transparent; cursor: pointer; }
+  .tour input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line-strong); }
+  .tour input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line-strong); }
+  .tour input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%;
+    background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--accent); }
+  .tour input[type=range]::-moz-range-thumb { box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--accent); }
   @media (prefers-reduced-motion: no-preference) { .seg button, nav.tabs a { transition: background .15s, color .15s; } }
 </style>
 
@@ -315,7 +342,8 @@
       <div class="seg langseg" id="langSeg" role="group" aria-label="Language / 語言"><button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="zh" lang="zh-Hant">中文</button></div>
     </div>
     <span class="sub" id="subtitle"></span>
-    <a class="howlink" id="howLink" href="explainer.html" target="_blank" rel="noopener"><span class="bi"><span lang="en">How it works ↗</span><span lang="zh-Hant">方法說明 ↗</span></span></a>
+    <span class="hlinks"><a class="howlink" href="#tour"><span class="bi"><span lang="en">Tour</span><span lang="zh-Hant">導覽</span></span></a>
+      <a class="howlink" id="howLink" href="explainer.html" target="_blank" rel="noopener"><span class="bi"><span lang="en">How it works ↗</span><span lang="zh-Hant">方法說明 ↗</span></span></a></span>
   </header>
 
   <!-- four doors: Today (the story), Teams, Players, and the Lab (every stat, model and prior) -->
@@ -328,7 +356,7 @@
 
   <!-- ===== today (overview) ===== -->
   <section id="v-overview" class="ov" hidden>
-    <div><h2 id="ovHead"></h2><p class="lede" id="ovLede"></p>
+    <div><h2 id="ovHead"></h2><p class="lede" id="ovLede"></p><p class="invite" id="ovInvite" hidden></p>
       <p class="sharerow"><button type="button" class="btn" id="ovShare"><span class="bi"><span lang="en">Share as image</span><span lang="zh-Hant">分享圖片</span></span></button></p></div>
     <div id="ovHero"></div>
     <div id="ovSurprises"></div>
@@ -337,6 +365,9 @@
     <div id="ovPlayers"></div>
     <p class="note" id="ovFoot"></p>
   </section>
+
+  <!-- ===== tour: three steps with one team; not a tab, reached from the header and from Today ===== -->
+  <section id="v-tour" class="ov" hidden><div class="panel tour" id="tourBox"></div></section>
 
   <!-- Lab: the analyst views share one control bar; model and prior sit behind "Settings" -->
   <div class="labbar" id="labBar">
@@ -1143,24 +1174,26 @@
     OV_DOMAINS.set(st, d);
     return d;
   }
-  // The Today marks, in the chart and the cards (shareMarks draws the same on a canvas).  One arrow from
-  // the expected value (start tick) to the best guess (tip), coloured when the start looks real; a faint
-  // band for the likely range; a dotted line for the rest of the way to this season's value (hollow
-  // circle), the part the best guess does not follow.  A move too short for a shaft keeps its arrowhead,
-  // so the direction stays; no move at all is a dot.  `titles` adds hover text to the marks.
+  // The Today marks, in the chart and the cards (shareMarks draws the same on a canvas).  The band is the
+  // likely range and carries the weight: it is coloured when the start looks real.  A thin arrow runs
+  // from the expected value (start tick) to the best guess (solid arrowhead); a dotted line covers the
+  // rest of the way to this season's value (hollow circle), the part the best guess does not follow.  A
+  // move too short for a shaft keeps its arrowhead, so the direction stays; no move at all is a dot.
+  // `titles` adds hover text to the marks.
   function ovArrow(t, X, cy, c, k = 1, titles) {
-    const col = c || "var(--muted)", x0 = X(t.exp), x1 = X(t.guess), xs = X(t.raw), d = x1 - x0, sg = Math.sign(d) || 1;
-    const xr = X(t.guess - t.s), wr = Math.max(1, X(t.guess + t.s) - xr), hl = 7 * k, hw = 4.5 * k;
+    const x0 = X(t.exp), x1 = X(t.guess), xs = X(t.raw), d = x1 - x0, sg = Math.sign(d) || 1;
+    const xr = X(t.guess - t.s), wr = Math.max(1, X(t.guess + t.s) - xr), hl = 6.5 * k, hw = 4 * k;
     const tt = key => titles ? `<title>${titles[key]}</title>` : "";
-    const tip = Math.abs(d) < 1.5 ? `<circle cx="${x1}" cy="${cy}" r="${3.2 * k}" fill="${col}">${tt("guess")}</circle>`
-      : (Math.abs(d) > hl ? `<line x1="${x0}" x2="${x1 - sg * (hl - 1)}" y1="${cy}" y2="${cy}" stroke="${col}" stroke-width="${2.6 * k}"/>` +
+    const tip = Math.abs(d) < 1.5 ? `<circle cx="${x1}" cy="${cy}" r="${3 * k}" fill="var(--fg)">${tt("guess")}</circle>`
+      : (Math.abs(d) > hl ? `<line x1="${x0}" x2="${x1 - sg * (hl - 1)}" y1="${cy}" y2="${cy}" stroke="var(--fg)" stroke-width="${1.4 * k}" opacity=".5"/>` +
                             `<line x1="${x0}" x2="${x0}" y1="${cy - 5 * k}" y2="${cy + 5 * k}" stroke="var(--fg)" stroke-width="${1.6 * k}">${tt("exp")}</line>` : "") +
-        `<polygon points="${x1},${cy} ${x1 - sg * hl},${cy - hw} ${x1 - sg * hl},${cy + hw}" fill="${col}">${tt("guess")}</polygon>`;
+        `<polygon points="${x1},${cy} ${x1 - sg * hl},${cy - hw} ${x1 - sg * hl},${cy + hw}" fill="var(--fg)">${tt("guess")}</polygon>`;
     const from = (xs - x1) * sg > 6 * k ? x1 : (xs - x0) * sg < -6 * k ? x0 : null;
-    const rest = from == null ? "" : `<line x1="${from}" x2="${xs}" y1="${cy}" y2="${cy}" stroke="var(--fg)" stroke-width="${1.2 * k}" stroke-dasharray="${1.5 * k} ${3 * k}" opacity=".55"/>`;
-    return `<rect x="${xr}" y="${cy - 6 * k}" width="${wr}" height="${12 * k}" rx="2" fill="${col}" opacity=".2">${tt("range")}</rect>` + rest + tip +
+    const rest = from == null ? "" : `<line x1="${from}" x2="${xs}" y1="${cy}" y2="${cy}" stroke="var(--fg)" stroke-width="${1.2 * k}" stroke-dasharray="${1.5 * k} ${3 * k}" opacity=".5"/>`;
+    return `<rect x="${xr}" y="${cy - 6.5 * k}" width="${wr}" height="${13 * k}" rx="${2.5 * k}" fill="${c || "var(--muted)"}" opacity="${c ? OV_BAND[1] : OV_BAND[0]}">${tt("range")}</rect>` + rest + tip +
       `<circle cx="${xs}" cy="${cy}" r="${3.6 * k}" fill="var(--surface)" stroke="var(--fg)" stroke-width="${1.5 * k}">${tt("raw")}</circle>`;
   }
+  const OV_BAND = [.3, .5];   // opacity of the range band: plain, and coloured (looks real)
   // plot width inside a card at the current page width (drawn at true size, so the dots stay round)
   const ovPlotW = () => { const w = $("v-overview").clientWidth || document.querySelector("main").clientWidth; return Math.max(200, w <= 620 ? w - 26 : w - 112 - 16 - 26); };
   function ovParts(st, t, kind) {
@@ -1210,11 +1243,11 @@
   const ovKind = (t, G) => G < OV_MIN_G ? "early" : Math.abs(t.z) < 1 ? "flat" : null;
   function ovLegend() {
     const sw = (inner, w = 26) => `<svg width="${w}" height="14" aria-hidden="true">${inner}</svg>`;
-    const arrow = col => `<line x1="2" x2="2" y1="2" y2="12" stroke="var(--fg)" stroke-width="1.6"/><line x1="2" x2="17" y1="7" y2="7" stroke="${col}" stroke-width="2.6"/><polygon points="24,7 17,2.5 17,11.5" fill="${col}"/>`;
-    return `<div class="legend"><span>${sw(arrow("var(--muted)"))} ${T("expected → best guess", "季前預期 → 最佳估計")}</span>` +
-      `<span>${sw('<line x1="1" x2="15" y1="7" y2="7" stroke="var(--fg)" stroke-width="1.2" stroke-dasharray="1.5 3" opacity=".55"/><circle cx="20" cy="7" r="3.6" fill="var(--surface)" stroke="var(--fg)" stroke-width="1.5"/>')} ${T("this season so far", "本季至今")}</span>` +
-      `<span>${sw('<rect x="1" y="1" width="24" height="12" rx="2" fill="var(--muted)" opacity=".25"/>')} ${T("likely range (68%)", "可能範圍（68%）")}</span>` +
-      `<span>${sw(arrow("var(--good)"))}${sw(arrow("var(--bad)"))} ${T("looks real", "看來是真的")}</span>` +
+    const band = (col, o) => `<rect x="1" y="0.5" width="24" height="13" rx="2.5" fill="${col}" opacity="${o}"/>`;
+    return `<div class="legend"><span>${sw(band("var(--muted)", OV_BAND[0]))} ${T("likely range (68%)", "可能範圍（68%）")}</span>` +
+      `<span>${sw(band("var(--good)", OV_BAND[1]))}${sw(band("var(--bad)", OV_BAND[1]))} ${T("looks real", "看來是真的")}</span>` +
+      `<span>${sw('<line x1="2" x2="2" y1="2" y2="12" stroke="var(--fg)" stroke-width="1.6"/><line x1="2" x2="18" y1="7" y2="7" stroke="var(--fg)" stroke-width="1.4" opacity=".5"/><polygon points="24,7 17.5,3 17.5,11" fill="var(--fg)"/>')} ${T("expected → best guess", "季前預期 → 最佳估計")}</span>` +
+      `<span>${sw('<line x1="1" x2="15" y1="7" y2="7" stroke="var(--fg)" stroke-width="1.2" stroke-dasharray="1.5 3" opacity=".5"/><circle cx="20" cy="7" r="3.6" fill="var(--surface)" stroke="var(--fg)" stroke-width="1.5"/>')} ${T("this season so far", "本季至今")}</span>` +
       `<span>${sw('<line x1="9" y1="0" x2="9" y2="14" stroke="var(--fg)" stroke-dasharray="2 2"/>', 18)} ${T("league average", "聯盟平均")}</span></div>`;
   }
   // The answer first: which of the biggest surprises the best guess says are real (one hot, one cold).
@@ -1232,8 +1265,8 @@
     if (c) return T(`${G} games in: ${c.team}'s cold start looks real`, `開季 ${G} 場：${c.team} 的低迷開季看來是真的`);
     return T(`${G} games in: no start looks real yet`, `開季 ${G} 場：還沒有哪隊的開季表現看來是真的`);
   }
-  // Every team on one axis, one arrow each (ovArrow): from the expected value to the best guess, with
-  // its likely range and this season's value.  The method in one picture: each best guess sits between
+  // Every team on one axis, one mark each (ovArrow): the likely range, a thin arrow from the expected
+  // value to the best guess, and this season's value.  The method in one picture: each best guess sits between
   // the expected value and this season's, closer to this season's as games pile up.
   function drawHero(st, all, big, early) {
     const box = $("ovHero");
@@ -1260,8 +1293,8 @@
     g += `<line x1="${X(st.league_mean)}" x2="${X(st.league_mean)}" y1="${top - 4}" y2="${H - 4}" stroke="var(--fg)" stroke-dasharray="3 3" pointer-events="none"/>`;
     box.className = "panel hero";
     box.innerHTML = `<h3>${T("Every team: expected, so far, and our best guess", "全部球隊：季前預期、本季至今，以及最佳估計")}</h3>` +
-      `<p class="hint">${T(`Point margin per 100 possessions, best first. Each arrow runs from what we expected to our best guess, which moves toward this season's value as games pile up. ▲▼ and a coloured arrow mark a start that looks real. Click a team for its page.`,
-                           `每 100 回合淨勝分，由高到低。每個箭頭從季前預期指向最佳估計；比賽越多，最佳估計越靠近本季表現。▲▼ 和有顏色的箭頭標出看來是真的開季表現。點球隊開啟球隊頁。`)}</p>` + ovLegend() +
+      `<p class="hint">${T(`Point margin per 100 possessions, best first. The band is the likely range of each team's true level; the arrow runs from what we expected to our best guess, which moves toward this season's value as games pile up. ▲▼ and a coloured band mark a start that looks real. Click a team for its page.`,
+                           `每 100 回合淨勝分，由高到低。色帶是每隊真實水準的可能範圍；箭頭從季前預期指向最佳估計，比賽越多，最佳估計越靠近本季表現。▲▼ 和有顏色的色帶標出看來是真的開季表現。點球隊開啟球隊頁。`)}</p>` + ovLegend() +
       `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${T("Expected, this season and best guess for every team", "每隊的季前預期、本季與最佳估計")}">${g}</svg>` +
       `<div class="status" id="heroStatus" aria-live="polite"></div>`;
     // readout under the chart: the numbers behind the marks of the hovered (or tapped) team, all of
@@ -1308,6 +1341,14 @@
           "到了季中，球隊數據大多已是真實水準，但仍有些運氣成分。我們仍把本季表現和季前預期放在一起衡量。")
       : T("Early numbers are part skill, part luck. We start from what we expected before the season and move toward this season's results as games pile up.",
           "開季數據有實力也有運氣。我們從季前預期出發，隨著比賽累積，逐步往本季表現靠攏。");
+    // first visit only: one line that offers the tour; opening the tour or closing the line ends it
+    $("ovInvite").hidden = !!state.tourSeen;
+    if (!state.tourSeen) {
+      $("ovInvite").innerHTML = `<span>${T("New here?", "第一次來？")}</span><button type="button" class="go" id="ovTourGo">${T("Take the short tour with your team →", "用你的球隊走一次簡短導覽 →")}</button>` +
+        `<button type="button" class="x" id="ovTourNo" aria-label="${T("Dismiss", "關閉")}" title="${T("Dismiss", "關閉")}">×</button>`;
+      $("ovTourGo").addEventListener("click", () => { tourReset(); go("tour"); });
+      $("ovTourNo").addEventListener("click", () => { state.tourSeen = true; render(); });
+    }
     drawHero(st, all, big, phase === "early");
     // signal meter: reliability n/(n+k) at the typical number of games played
     $("ovMeterHead").textContent = T(`How much can ${G} games tell you?`, `${G} 場比賽能說明多少？`);
@@ -1505,6 +1546,150 @@
     $("pShow").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; state.preal = b.dataset.show === "real"; pLimit = P_PAGE; render(); });
   }
 
+  // ---------- view: tour ----------
+  // Three steps with one team's point margin, in the Today terms (ovTeam).  1: the visitor guesses the
+  // true level from the expected value and this season's.  2: the model's answer, drawn with the Today
+  // marks, against that guess.  3: why, with a games slider: the weight on this season is n / (n + K),
+  // and k differs by stat.  Step 3 is the plain season-average shrinkage, so its value at today's games
+  // differs a little from the page's best guess (recent form, opponents), and says so.
+  // Reached from the header, from a first-visit line on Today and at #tour/TEAM.  The guess and the
+  // step are not saved; only that the tour was opened (state.tourSeen).
+  const TOUR_STEPS = 3, TOUR_MAX_G = 82;
+  let tour = { step: 1, team: null, guess: null, n: null };
+  const tourReset = () => { tour.step = 1; tour.team = null; };
+  function drawTour(moved) {
+    const st = DATA.stats.find(s => s.name === "Net Rtg") || DATA.stats[0], box = $("tourBox");
+    const all = st.rows.map(r => ovTeam(st, r)).filter(Boolean);
+    if (!all.length) { box.textContent = T("The tour needs this season's team data.", "導覽需要本季的球隊資料。"); return; }
+    const G = Math.round(median(st.rows.map(r => r.g).filter(g => g != null)));
+    const byZ = all.slice().sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
+    const t = all.find(x => x.team === state.team) || byZ[0];
+    state.team = t.team; state.tourSeen = true;
+    if (tour.team !== t.team) tour = { step: 1, team: t.team, guess: t.raw, n: Math.min(TOUR_MAX_G, t.g) };
+    const row = st.rows.find(r => r.team === t.team), w0 = row[OV_PRIOR + " w"];
+    const K = w0 > 0 && w0 < 1 ? t.g * (1 - w0) / w0 : st.k;   // games for a half-way best guess against this expectation
+    const f = v => fmt(v, st), dom = ovDomain(st), a = Math.floor(dom[0] * 10) / 10, b = Math.ceil(dom[1] * 10) / 10;
+    // the strip and the guess slider share one scale: the slider's thumb is 20px wide, so both keep 10px at each end
+    const W = Math.max(240, box.clientWidth - 32), X = v => 10 + (Math.min(b, Math.max(a, v)) - a) / (b - a) * (W - 20);
+    const anc = x => x < 72 ? "start" : x > W - 72 ? "end" : "middle";
+    const lab = (x, y, txt, fill = "var(--fg)") => `<text x="${x}" y="${y}" font-size="12.5" fill="${fill}" text-anchor="${anc(x)}">${txt}</text>`;
+    const lead = (x, y1, y2) => `<line x1="${x}" x2="${x}" y1="${y1}" y2="${y2}" stroke="var(--muted)" opacity=".6"/>`;
+    // m: the answer to draw { guess, s, col, word } or null (step 1); you: the visitor's guess or null
+    function strip(m, you) {
+      const cy = 50, H = m ? (you != null ? 122 : 100) : 86, x0 = X(t.exp), xs = X(t.raw);
+      let g = "";
+      niceTicks(a, b, W < 520 ? 4 : 7).forEach(v => {
+        g += `<line x1="${X(v)}" x2="${X(v)}" y1="${cy - 13}" y2="${H - 17}" stroke="var(--line)"/>` +
+             `<text x="${X(v)}" y="${H - 4}" font-size="11.5" fill="var(--muted)" text-anchor="middle">${(signedStat(st) && v > 0 ? "+" : "") + v}</text>`;
+      });
+      g += `<line x1="${X(st.league_mean)}" x2="${X(st.league_mean)}" y1="${cy - 13}" y2="${H - 17}" stroke="var(--fg)" stroke-dasharray="3 3"><title>${T("league average", "聯盟平均")}</title></line>`;
+      g += lab(xs, 13, `${T("this season", "本季至今")} ${f(t.raw)}`) + (Math.abs(xs - x0) >= 60 ? lead(xs, 17, cy - 8) : "") + lab(x0, 31, `${T("expected", "季前預期")} ${f(t.exp)}`);
+      if (m) {
+        const x1 = X(m.guess);
+        g += ovArrow({ exp: t.exp, raw: t.raw, guess: m.guess, s: m.s }, X, cy, m.col, 1.5, {
+          range: T(`likely range (68%): ${f(m.guess - m.s)} to ${f(m.guess + m.s)}`, `可能範圍（68%）：${f(m.guess - m.s)} 到 ${f(m.guess + m.s)}`), exp: T(`expected before the season: ${f(t.exp)}`, `季前預期：${f(t.exp)}`),
+          raw: T(`this season so far: ${f(t.raw)}`, `本季至今：${f(t.raw)}`), guess: `${m.word}${T(": ", "：")}${f(m.guess)}` });
+        if (you != null) {
+          const xg = X(you);
+          g += `<polygon points="${xg},${cy + 11} ${xg - 5.5},${cy + 20} ${xg + 5.5},${cy + 20}" fill="var(--accent)"/>` + lab(xg, cy + 34, `${T("you", "你")} ${f(you)}`, "var(--accent)") +
+               (Math.abs(x1 - xg) >= 48 ? lead(x1, cy + 11, cy + 38) : "") + lab(x1, cy + 51, `${m.word} ${f(m.guess)}`);
+        } else g += lab(x1, cy + 27, `${m.word} ${f(m.guess)}`);
+      } else {
+        g += `<line x1="${x0}" x2="${xs}" y1="${cy}" y2="${cy}" stroke="var(--fg)" stroke-width="1.8" stroke-dasharray="2 4.5" opacity=".5"/>` +
+             `<line x1="${x0}" x2="${x0}" y1="${cy - 7.5}" y2="${cy + 7.5}" stroke="var(--fg)" stroke-width="2.4"/>` +
+             `<circle cx="${xs}" cy="${cy}" r="5.4" fill="var(--surface)" stroke="var(--fg)" stroke-width="2.2"/>` +
+             `<line id="tourGuide" x1="0" x2="0" y1="${cy - 13}" y2="${H - 17}" stroke="var(--accent)" stroke-width="1.5"/>`;
+      }
+      return `<svg class="strip" viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${t.team}: ${T(`expected ${f(t.exp)}, this season ${f(t.raw)}`, `季前預期 ${f(t.exp)}，本季 ${f(t.raw)}`)}${m ? T(`, ${m.word} ${f(m.guess)}`, `，${m.word} ${f(m.guess)}`) : ""}">${g}</svg>`;
+    }
+    const share = v => Math.abs(t.gap) >= 1 ? Math.round(100 * (v - t.exp) / t.gap) : null;   // % of the gap kept; null when there is hardly a gap
+    const picks = byZ.filter(x => Math.abs(x.z) >= 1).slice(0, 4).map(x => `<button type="button" data-team="${x.team}">${x.team}</button>`).join("");
+    const head = `<div class="thead"><span class="stepno">${T(`Tour · step ${tour.step} of ${TOUR_STEPS}`, `導覽 · 第 ${tour.step} 步，共 ${TOUR_STEPS} 步`)}</span>` +
+      `<select id="tourTeam" aria-label="${T("Team", "球隊")}">${DATA.teams.map(x => `<option${x === t.team ? " selected" : ""}>${x}</option>`).join("")}</select>` +
+      (picks ? `<span>${T("Biggest surprises:", "最大驚奇：")}</span>${picks}` : "") + `</div>`;
+    const btn = (id, en, zh, pri) => `<button type="button" class="btn${pri ? " pri" : ""}" id="${id}">${T(en, zh)}</button>`;
+    const back = btn("tourBack", "← Back", "← 上一步");
+    let body;
+    if (tour.step === 1) {
+      body = `<h2 tabindex="-1">${T(`${t.team}: how much of it is real?`, `${t.team}：有多少是真的？`)}</h2>` +
+        `<p>${T(`Before the season we expected ${t.team} at <b>${f(t.exp)}</b> points per 100 possessions: last season's margin, pulled toward the league average (less for a roster that stayed together). After <b>${t.g} games</b> they are at <b>${f(t.raw)}</b>. Where is their true level? Drag the marker to your guess.`,
+                 `季前我們預期 ${t.team} 的每 100 回合淨勝分是 <b>${f(t.exp)}</b>：上季的淨勝分往聯盟平均拉回（陣容越完整，拉回越少）。打了 <b>${t.g} 場</b>，目前是 <b>${f(t.raw)}</b>。他們的真實水準在哪？把圓點拖到你的猜測。`)}</p>` +
+        `<div>${strip(null)}<input type="range" id="tourGuess" min="${a}" max="${b}" step="0.1" value="${tour.guess}" aria-label="${T("Your guess of the true level", "你猜的真實水準")}"></div>` +
+        `<p class="read" id="tourRead" aria-live="polite"></p><div class="row">${btn("tourNext", "Show the model's answer →", "看模型的答案 →", true)}</div>`;
+    } else if (tour.step === 2) {
+      const c = ovParts(st, t, ovKind(t, G)), you = tour.guess, pc = share(t.guess), pcYou = share(you), sg = Math.sign(t.gap) || 1;
+      const real = c.chipC && c.chipC[0] !== "neutral";
+      const keep = pc == null ? "" : t.share > 1 ? T(" Recent games go even further than the season average, so the best guess is past it.", "近期比賽比本季平均還要更極端，所以最佳估計超過了本季平均。")
+        : T(` That keeps <b>${pc}%</b> of the gap between the expectation and this season; you kept <b>${pcYou}%</b>.`, `也就是相信季前預期和本季表現之間 <b>${pc}%</b> 的差距；你相信了 <b>${pcYou}%</b>。`);
+      const vs = Math.abs(you - t.guess) <= t.s ? T("Your guess is inside the likely range: within the uncertainty, you and the model agree.", "你的猜測落在可能範圍內：在不確定範圍內，你和模型的看法一致。")
+        : sg * (you - t.guess) > 0 ? T("Your guess is outside the likely range: you bought more of this season's results than the model does.", "你的猜測在可能範圍外：你比模型更相信本季的表現。")
+        : T("Your guess is outside the likely range: you regressed further toward the expectation than the model does.", "你的猜測在可能範圍外：你比模型回歸得更多，更靠近季前預期。");
+      body = `<h2 tabindex="-1">${T(`The model's answer: ${f(t.guess)}`, `模型的答案：${f(t.guess)}`)}</h2>` +
+        `<div>${strip({ guess: t.guess, s: t.s, col: real ? (t.hot ? "var(--good)" : "var(--bad)") : null, word: T("best guess", "最佳估計") }, you)}</div>` +
+        `<p>${T(`Best guess <b>${f(t.guess)}</b>, likely between ${f(t.guess - t.s)} and ${f(t.guess + t.s)}.`, `最佳估計 <b>${f(t.guess)}</b>，可能介於 ${f(t.guess - t.s)} 到 ${f(t.guess + t.s)}。`)}${keep}</p>` +
+        `<p>${vs}</p><p><b>${c.label}</b>${c.chip ? " " + c.chip : ""}</p>` +
+        `<p class="hint">${T("This is the mark the Today page draws for every team. The band is the likely range: the true level is inside it about 68% of the time. It is coloured when the expectation lies outside it, which is when a start looks real. The thin arrow runs from the expectation to the best guess, and the circle is this season so far.",
+                              "「今日」頁就是用這個標記畫每一隊。色帶是可能範圍：真實水準約有 68% 的機率落在裡面。季前預期落在色帶之外時，色帶會上色，表示開季表現看來是真的。細箭頭從季前預期指向最佳估計，圓圈是本季至今。")}</p>` +
+        `<div class="row">${back}${btn("tourNext", "Why not all of it? →", "為什麼不全信？→", true)}</div>`;
+    } else {
+      const nk = Math.round(K);
+      body = `<h2 tabindex="-1">${T("Why not all of it?", "為什麼不全信？")}</h2>` +
+        `<p>${T(`After n games a team's number is its true level plus luck, and the luck only averages out as games pile up. So the best guess sits between the expectation and this season's results, with weight <b>n / (n + k)</b> on this season. For ${t.team} against this expectation, k is about <b>${nk} games</b>: that many games in, the best guess is halfway.`,
+                 `打了 n 場之後，球隊的數據是真實水準加上運氣，而運氣要靠場數累積才會平均掉。所以最佳估計落在季前預期和本季表現之間，本季的權重是 <b>n / (n + k)</b>。以 ${t.team} 對這個季前預期來說，k 約 <b>${nk} 場</b>：打到這個場數時，最佳估計剛好在兩者中間。`)}</p>` +
+        `<div class="games"><label for="tourN">${T("Games played:", "已賽場數：")} <b id="tourNv"></b></label><input type="range" id="tourN" min="1" max="${TOUR_MAX_G}" step="1" value="${tour.n}"></div>` +
+        `<div id="tourPlot"></div><p class="read" id="tourRead" aria-live="polite"></p><p class="hint" id="tourNote"></p>` +
+        `<h3>${T("And it depends on the stat", "也要看是哪項數據")}</h3>` +
+        `<p class="hint" id="tourMeterHint"></p><div class="meters" id="tourMeters"></div>` +
+        `<p class="hint">${T(`These k are measured against the league average (Net Rtg: ${fmtK(st.k, 1)}). Against a team's own expectation k is larger, about ${nk} for ${t.team}, because a good expectation is harder to improve on.`,
+                              `這些 k 是對聯盟平均量的（Net Rtg：${fmtK(st.k, 1)}）。對球隊自己的季前預期，k 會比較大（${t.team} 約 ${nk}），因為好的預期比較難被推翻。`)}</p>` +
+        `<div class="row">${back}${btn("tourToday", `See all ${NTEAMS} teams →`, `看全部 ${NTEAMS} 隊 →`, true)}${btn("tourTeamPage", `${t.team}: every stat →`, `${t.team}：全部數據 →`)}${btn("tourAgain", "Try another team", "換一隊再試")}</div>`;
+    }
+    box.innerHTML = head + body;
+    const step = d => { tour.step = Math.min(TOUR_STEPS, Math.max(1, tour.step + d)); drawTour(true); };
+    $("tourTeam").addEventListener("change", ev => { state.team = ev.target.value; render(); });
+    box.querySelectorAll(".thead button").forEach(x => x.addEventListener("click", () => { state.team = x.dataset.team; render(); }));
+    if ($("tourNext")) $("tourNext").addEventListener("click", () => step(1));
+    if ($("tourBack")) $("tourBack").addEventListener("click", () => step(-1));
+    if (tour.step === 1) {
+      const paint = () => {
+        const v = tour.guess, pc = share(v), x = X(v);
+        $("tourGuide").setAttribute("x1", x); $("tourGuide").setAttribute("x2", x);
+        $("tourRead").innerHTML = T(`Your guess: <b>${f(v)}</b>`, `你的猜測：<b>${f(v)}</b>`) + (pc == null ? ""
+          : pc > 100 ? T(" · past this season's results", " · 比本季表現還要遠") : pc < 0 ? T(" · on the other side of the expectation", " · 在季前預期的另一側")
+          : T(` · you keep <b>${pc}%</b> of the gap and regress ${100 - pc}%`, ` · 你相信 <b>${pc}%</b> 的差距，回歸 ${100 - pc}%`));
+      };
+      $("tourGuess").addEventListener("input", ev => { tour.guess = +ev.target.value; paint(); });
+      tour.guess = +$("tourGuess").value;   // the slider's step may round the starting value
+      paint();
+    } else if (tour.step === 3) {
+      const sig2 = row.raw_sd * row.raw_sd * t.g;   // one game's sampling variance, from this season's
+      const paint = () => {
+        const n = tour.n, w = n / (n + K), guess = t.exp + w * t.gap, sd_ = Math.sqrt(sig2 / (n + K));
+        const real = n >= OV_MIN_G && Math.abs(t.gap) / Math.sqrt(sig2 / n) >= 1 && w * Math.abs(t.gap) / sd_ >= 1;   // the Today test, at n games
+        $("tourNv").textContent = n;
+        $("tourPlot").innerHTML = strip({ guess, s: sd_, col: real ? (t.hot ? "var(--good)" : "var(--bad)") : null, word: T("best guess", "最佳估計") }, null);
+        $("tourRead").innerHTML = T(`If ${t.team} kept playing at ${f(t.raw)}: after <b>${n} game${n === 1 ? "" : "s"}</b> the weight on this season is <b>${Math.round(100 * w)}%</b> and the best guess <b>${f(guess)}</b> (likely ${f(guess - sd_)} to ${f(guess + sd_)}). ${real ? "It looks real." : "Too early to tell."}`,
+                                    `如果 ${t.team} 一直維持 ${f(t.raw)}：打了 <b>${n} 場</b>時，本季的權重是 <b>${Math.round(100 * w)}%</b>，最佳估計 <b>${f(guess)}</b>（可能介於 ${f(guess - sd_)} 到 ${f(guess + sd_)}）。${real ? "看來是真的。" : "還言之過早。"}`);
+        const simple = t.exp + t.g / (t.g + K) * t.gap;
+        $("tourNote").textContent = f(simple) === f(t.guess) ? "" : T(`${t.team} have played ${t.g}. At ${t.g} games this simple version gives ${f(simple)}; the page's best guess is ${f(t.guess)}, because it also allows for the strength of the opponents so far and gives recent games more weight.`,
+          `${t.team} 目前打了 ${t.g} 場。這個簡化版在 ${t.g} 場時是 ${f(simple)}；網站的最佳估計是 ${f(t.guess)}，因為它還考慮了至今對手的強度，並且比較看重近期的比賽。`);
+        $("tourMeterHint").innerHTML = T(`k is small for what a team chooses (how many threes it takes) and large for what bounces (whether they go in). At <b>${n} game${n === 1 ? "" : "s"}</b>, the share of the differences between teams that is skill:`,
+                                         `球隊自己能決定的事（投多少三分）k 很小，看運氣的事（投不投得進）k 很大。打了 <b>${n} 場</b>時，球隊之間的差距中屬於實力的比例：`);
+        $("tourMeters").innerHTML = OV_METER.map(([nm, en, zh]) => {
+          const s_ = DATA.stats.find(x => x.name === nm); if (!s_ || s_.k == null) return "";
+          const pc = Math.round(100 * n / (n + s_.k));
+          return `<div class="meter"><span>${T(en, zh)}</span><div class="bar" role="img" aria-label="${pc}%"><i style="width:${pc}%"></i></div><span class="pc"><b>${pc}%</b> ${T("skill", "實力")} · k ${s_.k < 10 ? s_.k.toFixed(1) : Math.round(s_.k)}</span></div>`;
+        }).join("");
+      };
+      $("tourN").addEventListener("input", ev => { tour.n = +ev.target.value; paint(); });
+      paint();
+      $("tourToday").addEventListener("click", () => go("overview"));
+      $("tourTeamPage").addEventListener("click", () => go("byteam"));
+      $("tourAgain").addEventListener("click", () => { tour.step = 1; drawTour(true); $("tourTeam").focus(); });
+    }
+    if (moved) { box.querySelector("h2").focus({ preventScroll: true }); if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: "start" }); }
+  }
+
   // ---------- share image ----------
   // A fixed-size picture for social posts: every team (1080 x 1350) or one team's card (1200 x 675).
   // Drawn on a canvas from the Today numbers, in the page's current theme and language (a canvas,
@@ -1548,28 +1733,28 @@
     text(SITE, pad, H - 18, `600 14px ${fam.label}`, col.fg);
     text(T("Data: Basketball-Reference.com", "資料：Basketball-Reference.com"), W - pad, H - 18, `400 11.5px ${fam.body}`, col.muted, "right");
   }
-  // one team's marks, as on the page (ovArrow): likely range, dotted rest, start tick, arrow, this season
+  // one team's marks, as on the page (ovArrow): likely range, dotted rest, start tick, thin arrow, this season
   function shareMarks(P, t, X, cy, k, tone) {
-    const { c, col, rrect, line } = P, ink = tone || col.muted, x0 = X(t.exp), x1 = X(t.guess), xs = X(t.raw), d = x1 - x0, sg = Math.sign(d) || 1;
-    const xr = X(t.guess - t.s), wr = Math.max(1, X(t.guess + t.s) - xr), hl = 7 * k, hw = 4.5 * k;
-    c.globalAlpha = .2; rrect(xr, cy - 6 * k, wr, 12 * k, 2 * k); c.fillStyle = ink; c.fill(); c.globalAlpha = 1;
+    const { c, col, rrect, line } = P, x0 = X(t.exp), x1 = X(t.guess), xs = X(t.raw), d = x1 - x0, sg = Math.sign(d) || 1;
+    const xr = X(t.guess - t.s), wr = Math.max(1, X(t.guess + t.s) - xr), hl = 6.5 * k, hw = 4 * k;
+    c.globalAlpha = tone ? OV_BAND[1] : OV_BAND[0]; rrect(xr, cy - 6.5 * k, wr, 13 * k, 2.5 * k); c.fillStyle = tone || col.muted; c.fill(); c.globalAlpha = 1;
     const from = (xs - x1) * sg > 6 * k ? x1 : (xs - x0) * sg < -6 * k ? x0 : null;
-    if (from != null) { c.globalAlpha = .55; line(from, cy, xs, cy, col.fg, 1.2 * k, [1.5 * k, 3 * k]); c.globalAlpha = 1; }
-    if (Math.abs(d) < 1.5) { c.beginPath(); c.arc(x1, cy, 3.2 * k, 0, 2 * Math.PI); c.fillStyle = ink; c.fill(); }
+    if (from != null) { c.globalAlpha = .5; line(from, cy, xs, cy, col.fg, 1.2 * k, [1.5 * k, 3 * k]); c.globalAlpha = 1; }
+    if (Math.abs(d) < 1.5) { c.beginPath(); c.arc(x1, cy, 3 * k, 0, 2 * Math.PI); c.fillStyle = col.fg; c.fill(); }
     else {
-      if (Math.abs(d) > hl) { line(x0, cy, x1 - sg * (hl - 1), cy, ink, 2.6 * k); line(x0, cy - 5 * k, x0, cy + 5 * k, col.fg, 1.6 * k); }
-      c.beginPath(); c.moveTo(x1, cy); c.lineTo(x1 - sg * hl, cy - hw); c.lineTo(x1 - sg * hl, cy + hw); c.closePath(); c.fillStyle = ink; c.fill();
+      if (Math.abs(d) > hl) { c.globalAlpha = .5; line(x0, cy, x1 - sg * (hl - 1), cy, col.fg, 1.4 * k); c.globalAlpha = 1; line(x0, cy - 5 * k, x0, cy + 5 * k, col.fg, 1.6 * k); }
+      c.beginPath(); c.moveTo(x1, cy); c.lineTo(x1 - sg * hl, cy - hw); c.lineTo(x1 - sg * hl, cy + hw); c.closePath(); c.fillStyle = col.fg; c.fill();
     }
     c.beginPath(); c.arc(xs, cy, 3.6 * k, 0, 2 * Math.PI); c.fillStyle = col.surface; c.strokeStyle = col.fg; c.lineWidth = 1.5 * k; c.fill(); c.stroke();
   }
   // legend swatches, the same shapes as shareMarks; each draws itself centred on (x + 8, y)
   const SHARE_KEY = [
     [(P, x, y) => P.line(x + 8, y - 6, x + 8, y + 6, P.col.fg, 1.6), "expected before the season", "季前預期"],
-    [(P, x, y) => { P.c.globalAlpha = .55; P.line(x, y, x + 8, y, P.col.fg, 1.2, [1.5, 3]); P.c.globalAlpha = 1;
+    [(P, x, y) => { P.c.globalAlpha = .5; P.line(x, y, x + 8, y, P.col.fg, 1.2, [1.5, 3]); P.c.globalAlpha = 1;
                     P.c.beginPath(); P.c.arc(x + 12, y, 3.6, 0, 2 * Math.PI); P.c.fillStyle = P.col.surface; P.c.strokeStyle = P.col.fg; P.c.lineWidth = 1.5; P.c.fill(); P.c.stroke(); }, "this season so far", "本季至今"],
-    [(P, x, y) => { P.line(x, y, x + 10, y, P.col.muted, 2.6);
-                    P.c.beginPath(); P.c.moveTo(x + 16, y); P.c.lineTo(x + 9, y - 4.5); P.c.lineTo(x + 9, y + 4.5); P.c.closePath(); P.c.fillStyle = P.col.muted; P.c.fill(); }, "best guess", "最佳估計"],
-    [(P, x, y) => { P.c.globalAlpha = .25; P.rrect(x, y - 6, 16, 12, 2); P.c.fillStyle = P.col.muted; P.c.fill(); P.c.globalAlpha = 1; }, "likely range (68%)", "可能範圍（68%）"],
+    [(P, x, y) => { P.c.globalAlpha = .5; P.line(x, y, x + 10, y, P.col.fg, 1.4); P.c.globalAlpha = 1;
+                    P.c.beginPath(); P.c.moveTo(x + 16, y); P.c.lineTo(x + 9.5, y - 4); P.c.lineTo(x + 9.5, y + 4); P.c.closePath(); P.c.fillStyle = P.col.fg; P.c.fill(); }, "best guess", "最佳估計"],
+    [(P, x, y) => { P.c.globalAlpha = OV_BAND[0]; P.rrect(x, y - 6.5, 16, 13, 2.5); P.c.fillStyle = P.col.muted; P.c.fill(); P.c.globalAlpha = 1; }, "likely range (68%)", "可能範圍（68%）"],
     [(P, x, y) => P.line(x + 8, y - 7, x + 8, y + 7, P.col.fg, 1, [2, 2]), "league average", "聯盟平均"],
   ];
   function shareLeague() {
@@ -1578,7 +1763,7 @@
     let y = pad + 56;
     wrap($("ovHead").textContent, `700 30px ${fam.display}`, W - 2 * pad).slice(0, 3).forEach(l => { text(l, pad, y, `700 30px ${fam.display}`, col.fg); y += 32; });
     y -= 12;
-    wrap(T("Point margin per 100 possessions, best first. ▲▼ and a coloured arrow: a start that looks real.", "每 100 回合淨勝分，由高到低。▲▼ 和有顏色的箭頭：看來是真的開季表現。"), `400 12.5px ${fam.body}`, W - 2 * pad)
+    wrap(T("Point margin per 100 possessions, best first. ▲▼ and a coloured band: a start that looks real.", "每 100 回合淨勝分，由高到低。▲▼ 和有顏色的色帶：看來是真的開季表現。"), `400 12.5px ${fam.body}`, W - 2 * pad)
       .slice(0, 2).forEach(l => { text(l, pad, y, `400 12.5px ${fam.body}`, col.muted); y += 17; });
     y += 3;
     let x = pad; const kf = `400 11.5px ${fam.body}`;
@@ -1687,17 +1872,17 @@
   $("shareDlg").addEventListener("click", ev => { if (ev.target === ev.currentTarget) ev.currentTarget.close(); });   // a click on the backdrop
 
   // ---------- routing ----------
-  const VIEWS = ["overview", "bystat", "funnel", "byteam", "table"].concat(PD ? ["players"] : []);
+  const VIEWS = ["overview", "bystat", "funnel", "byteam", "table", "tour"].concat(PD ? ["players"] : []);
   const LAB = ["bystat", "funnel", "table"];
   // address bar names; the old names (#overview, #byteam) still work
-  const HASH = { overview: "today", byteam: "teams", bystat: "bystat", funnel: "funnel", table: "table", players: "players" };
+  const HASH = { overview: "today", byteam: "teams", bystat: "bystat", funnel: "funnel", table: "table", players: "players", tour: "tour" };
   const fromHash = h => h === "today" ? "overview" : h === "teams" ? "byteam" : h === "lab" ? (LAB.includes(state.lab) ? state.lab : "bystat") : h;
   // Deep links: the address can name what the view shows, after a slash.  #teams/MIN is a team's page,
-  // #players/MIN the players of a team, #players/<name> a name search, #bystat/Net%20Rtg (also funnel,
+  // #tour/MIN the tour with that team, #players/MIN the players of a team, #players/<name> a name search, #bystat/Net%20Rtg (also funnel,
   // table) a stat.  addr() writes the address for the current state; fromAddr() reads one into the state.
   const addr = () => {
     const v = state.view;
-    const a = v === "byteam" ? state.team : v === "players" ? (state.pteam !== "all" ? state.pteam : (state.pq || "").trim()) : LAB.includes(v) ? S().name : "";
+    const a = v === "byteam" || v === "tour" ? state.team : v === "players" ? (state.pteam !== "all" ? state.pteam : (state.pq || "").trim()) : LAB.includes(v) ? S().name : "";
     return HASH[v] + (a ? "/" + encodeURIComponent(a) : "");
   };
   function fromAddr(h) {
@@ -1707,7 +1892,7 @@
     state.view = v;
     if (!a) return true;
     const team = DATA.teams.includes(a.toUpperCase()) ? a.toUpperCase() : null;
-    if (v === "byteam") { if (team) state.team = team; }
+    if (v === "byteam" || v === "tour") { if (team) state.team = team; }
     else if (v === "players") { if (team) { state.pteam = team; state.pq = ""; } else { state.pteam = "all"; state.pq = a; } }
     else if (LAB.includes(v)) { const si = DATA.stats.findIndex(s => s.name.toLowerCase() === a.toLowerCase()); if (si >= 0 && si !== state.stat) { state.stat = si; state.sortKey = null; } }
     return true;
@@ -1755,7 +1940,7 @@
     document.querySelectorAll("#modelSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.model === state.model ? "true" : "false"));
     if (!lab) { closePop(); reservedW = -1; } else { reserveSummary(); summary(); refreshPop(); }   // a hidden summary measures 0: measure again when it shows
     legend("legend"); legend("legend2"); legendFunnel();
-    if (state.view === "players") { playersNote(); drawPlayers(); } else if (state.view === "overview") drawOverview(); else if (state.view === "bystat") drawForest(); else if (state.view === "funnel") drawFunnel(); else if (state.view === "byteam") drawTeam(); else drawTable();
+    if (state.view === "players") { playersNote(); drawPlayers(); } else if (state.view === "overview") drawOverview(); else if (state.view === "bystat") drawForest(); else if (state.view === "funnel") drawFunnel(); else if (state.view === "byteam") drawTeam(); else if (state.view === "tour") drawTour(); else drawTable();
     save(); syncAddr();
   }
   function go(view, keepScroll) { state.view = view; if (location.hash !== "#" + HASH[view]) location.hash = HASH[view]; render(); if (!keepScroll) window.scrollTo({ top: 0 }); }
@@ -1763,9 +1948,11 @@
     const v0 = state.view, a0 = addr();
     if (!fromAddr(location.hash.slice(1) || "today")) return;   // Back to the bare address: that entry showed Today
     if (addr() === a0) return syncAddr();   // same place under a shorter name (#teams, #lab): write it out in full
+    if (state.view === "tour" && v0 !== "tour") tourReset();   // the tour starts at its first step
     pLimit = P_PAGE; render(); if (state.view !== v0) window.scrollTo({ top: 0 });
   });
   fromAddr(location.hash.slice(1));
+  if (state.view === "tour" && !/^#tour/.test(location.hash)) state.view = "overview";   // a saved tour does not reopen by itself
   $("labNav").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) go(b.dataset.lab, true); });
   $("setBtn").addEventListener("click", () => { state.labOpen = !state.labOpen; render(); });
   $("allPriors").addEventListener("change", () => { state.allPriors = $("allPriors").checked; render(); });
@@ -1777,7 +1964,7 @@
   // ← / → step through stats (By stat, Funnel, Table) or teams (By team) unless a form control has the focus
   document.addEventListener("keydown", ev => {
     if (ev.altKey || ev.ctrlKey || ev.metaKey || !["ArrowLeft", "ArrowRight"].includes(ev.key)) return;
-    if (state.view === "overview" || state.view === "players" || (ev.target.closest && ev.target.closest("select, input, textarea"))) return;
+    if (state.view === "overview" || state.view === "players" || state.view === "tour" || (ev.target.closest && ev.target.closest("select, input, textarea"))) return;
     const d = ev.key === "ArrowLeft" ? -1 : 1;
     if (state.view === "byteam") stepTeam(d); else stepStat(d);
   });

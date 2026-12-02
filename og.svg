@@ -22,11 +22,11 @@
 
   <rect x="72" y="428" width="1056" height="112" rx="12" fill="#fffdf9" stroke="#e2dbcd" stroke-width="2"/>
   <line x1="560" x2="560" y1="440" y2="500" stroke="#1b1813" stroke-width="2" stroke-dasharray="5 5"/>
-  <rect x="600" y="454" width="210" height="32" rx="5" fill="#17663a" opacity=".2"/>
-  <line x1="705" x2="930" y1="470" y2="470" stroke="#1b1813" stroke-width="3" stroke-dasharray="4 8" opacity=".55"/>
-  <line x1="400" x2="690" y1="470" y2="470" stroke="#17663a" stroke-width="7"/>
+  <rect x="600" y="452" width="210" height="36" rx="7" fill="#17663a" opacity=".5"/>
+  <line x1="705" x2="930" y1="470" y2="470" stroke="#1b1813" stroke-width="3" stroke-dasharray="4 8" opacity=".5"/>
+  <line x1="400" x2="690" y1="470" y2="470" stroke="#1b1813" stroke-width="4" opacity=".5"/>
   <line x1="400" x2="400" y1="456" y2="484" stroke="#1b1813" stroke-width="4.5"/>
-  <polygon points="707,470 688,458 688,482" fill="#17663a"/>
+  <polygon points="707,470 689,459 689,481" fill="#1b1813"/>
   <circle cx="930" cy="470" r="10" fill="#fffdf9" stroke="#1b1813" stroke-width="4"/>
   <g class="b" font-size="19" fill="#5d574d" text-anchor="middle">
     <text x="400" y="524">expected</text>
