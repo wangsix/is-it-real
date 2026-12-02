@@ -181,8 +181,7 @@
   .chip.bad { background: var(--bad-soft); color: var(--bad); }
   .chip.neutral { background: var(--neutral-soft); color: var(--muted); }
   .chip.good::before { content: "▲ "; font-size: .75em; vertical-align: .1em; }
-  .chip.bad::before { content: "▼ "; font-size: .75em; vertical-align: .1em; }
-  .chip.plain::before { content: none; }   /* the label carries its own ▲▼ (players: the arrow is the direction, the colour is better / worse) */
+  .chip.bad::before { content: "▼ "; font-size: .75em; vertical-align: .1em; }   /* ▲▼ on a label: better / worse, on every page.  The arrow on the chart shows the direction. */
   .chip.hi { background: var(--hi-soft); color: var(--fg); }
   /* In the header of the label column: every label a row can show, stacked and hidden.  The column
      is as wide as the widest of them, so the strips keep their width for any team and either choice
@@ -1475,11 +1474,13 @@
   const pctP = p => p >= 0.995 ? ">99%" : Math.floor(p * 100 + 1e-9) + "%";
   // +1: higher is better, -1: lower is better.  Not listed (MPG, Usage/36, 3PAr, FTr): neither direction is better.
   const P_BETTER = { "PTS/36": 1, "AST/36": 1, "ORB/36": 1, "DRB/36": 1, "STL/36": 1, "BLK/36": 1, "2P%": 1, "3P%": 1, "FT%": 1, "TS%": 1, "TOV/36": -1 };
+  // The label of a player's change: the words of the team pages for "compare with last season"
+  // (V_WORD.last).  Improved / declined where one direction is better, higher / lower where none is.
   function pVerdict(r) {
-    const up = r.ch > 0, a = up ? "▲ " : "▼ ", dir = P_BETTER[r.s.name], cls = !dir ? "hi" : r.ch * dir > 0 ? "good" : "bad";
-    if (r.p >= 0.95) return [cls, a + (up ? "clearly up" : "clearly down"), a + (up ? "明顯上升" : "明顯下降")];
-    if (r.p >= P_REAL) return [cls, a + (up ? "likely up" : "likely down"), a + (up ? "可能上升" : "可能下降")];
-    return ["neutral", "too early to tell", "言之過早"];   // the same three words as the team pages: clearly, likely, too early
+    const W = V_WORD.last, level = r.p >= 0.95 ? V_LEVEL[0] : r.p >= P_REAL ? V_LEVEL[1] : null;
+    if (!level) return ["neutral", ...W.none];
+    const dir = P_BETTER[r.s.name], up = r.ch > 0, good = up === (dir > 0), w = !dir ? (up ? W.hi : W.lo) : good ? W.good : W.bad;
+    return [!dir ? "hi" : good ? "good" : "bad", `${level[0]} ${w[0]}`, level[1] + w[1]];
   }
   const pScope = () => {
     const q = fold((state.pq || "").trim());
@@ -1540,7 +1541,7 @@
       const val = document.createElement("div"); val.className = "val";
       val.innerHTML = `${fmtP(r.last, s)} → ${fmtP(r.now, s)}<small>${T("est.", "估計")} ${fmtP(r.est, s)} ± ${fmtP(r.sd, s)}</small>`;
       const read = document.createElement("div"); read.className = "read";
-      read.innerHTML = `<span class="chip plain ${v[0]}">${T(v[1], v[2])}</span><small>Δ ${fmtP(r.ch, s, true)} ± ${fmtP(r.ch_sd, s)} · p ${pctP(r.p)}</small>`;
+      read.innerHTML = `<span class="chip ${v[0]}">${T(v[1], v[2])}</span><small>Δ ${fmtP(r.ch, s, true)} ± ${fmtP(r.ch_sd, s)} · p ${pctP(r.p)}</small>`;
       row.append(who, stc, pc, val, read); list.appendChild(row);
     });
     if (rows.length > pLimit) btn(T(`Show ${Math.min(P_PAGE, rows.length - pLimit)} more (${rows.length - pLimit} left)`, `再顯示 ${Math.min(P_PAGE, rows.length - pLimit)} 項（還有 ${rows.length - pLimit} 項）`), () => { pLimit += P_PAGE; drawPlayers(); });
