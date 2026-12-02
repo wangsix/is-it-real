@@ -18,9 +18,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
   /* Layout: header and four tabs. Today (plain-language front page), Teams (grid + team page), Players, and the Lab
-     (interval chart per stat, funnel plot, sortable table) with its own control bar. */
-  /* Colour roles: teal is reserved for the estimate (data); selected controls use ink (--ui-sel);
-     better / worse also carry a shape (triangle, ▲▼), not only green / red. */
+     (interval chart per stat, funnel plot, sortable table) with its own control bar.  The tour is a fifth view
+     without a tab, opened from the header. */
+  /* Colour roles: every chart draws its marks in ink on a band that is grey, or takes the colour of the
+     row's read (green better, red worse, teal for a style stat or a player's change); selected controls
+     use ink (--ui-sel); better / worse also carry a shape (triangle, ▲▼), not only green / red. */
   :root {
     --bg: #f5f2eb;
     --surface: #fffdf9;
@@ -29,10 +31,8 @@
     --muted: #5d574d;
     --line: #e2dbcd;
     --line-strong: #cfc6b5;   /* control borders */
-    --accent: #0e6b6b;        /* the estimate and its range */
+    --accent: #0e6b6b;        /* links and buttons; in a chart, a style stat's read and a player's real change */
     --accent-soft: #cfe5e2;
-    --raw: #b5561f;           /* this season's raw value */
-    --last: #8a8276;          /* last season's tick */
     --good: #17663a;
     --good-soft: #dcefe1;
     --bad: #a8322a;
@@ -41,8 +41,6 @@
     --ui-sel: #1b1813;        /* selected button fill */
     --ui-sel-fg: #fffdf9;
     --sel-row: #f1e6c9;       /* selected team's row */
-    --band95: #b8d9d4;
-    --band998: #e4efed;
     --cjk: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
     --display: "Barlow Condensed", "Arial Narrow", var(--cjk);
     --label: "Barlow Semi Condensed", "Barlow Condensed", "Arial Narrow", var(--cjk);   /* team codes, tabs, headers */
@@ -51,16 +49,16 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #121518; --surface: #1a1e22; --stripe: #1f2428; --fg: #ece8df; --muted: #aaa398; --line: #2c3237; --line-strong: #3d454b;
-      --accent: #62c4be; --accent-soft: #24403f; --raw: #f0a066; --last: #8f8a80;
+      --accent: #62c4be; --accent-soft: #24403f;
       --good: #6fcf8e; --good-soft: #1b3324; --bad: #f08a7e; --bad-soft: #3d221f; --neutral-soft: #272c30;
-      --ui-sel: #ece8df; --ui-sel-fg: #121518; --sel-row: #3a3320; --band95: #2d5653; --band998: #1f3331; color-scheme: dark;
+      --ui-sel: #ece8df; --ui-sel-fg: #121518; --sel-row: #3a3320; color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
     --bg: #121518; --surface: #1a1e22; --stripe: #1f2428; --fg: #ece8df; --muted: #aaa398; --line: #2c3237; --line-strong: #3d454b;
-    --accent: #62c4be; --accent-soft: #24403f; --raw: #f0a066; --last: #8f8a80;
+    --accent: #62c4be; --accent-soft: #24403f;
     --good: #6fcf8e; --good-soft: #1b3324; --bad: #f08a7e; --bad-soft: #3d221f; --neutral-soft: #272c30;
-    --ui-sel: #ece8df; --ui-sel-fg: #121518; --sel-row: #3a3320; --band95: #2d5653; --band998: #1f3331; color-scheme: dark;
+    --ui-sel: #ece8df; --ui-sel-fg: #121518; --sel-row: #3a3320; color-scheme: dark;
   }
   [hidden] { display: none !important; }
   /* bilingual labels: both languages are in the DOM, stacked in one grid cell; the inactive one is
@@ -82,7 +80,7 @@
   /* header: title and the two utilities on one row, the date line and "How it works" under them */
   header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; }
   header .sub { grid-column: 1; }
-  header a.howlink { grid-column: 2; justify-self: end; }
+  header .hlinks { grid-column: 2; justify-self: end; display: flex; gap: 14px; }
   .themebtn { font: inherit; font-size: 15px; line-height: 1; width: 30px; height: 26px; border: 1px solid var(--line-strong); border-radius: 6px;
               background: var(--surface); color: var(--muted); cursor: pointer; padding: 0; }
   .themebtn:hover { color: var(--fg); border-color: var(--muted); }
@@ -232,6 +230,7 @@
   /* Today: one chart with every team (expected, start, best guess) */
   .ov h2 { font-size: 34px; max-width: 26ch; }
   #ovHero svg { width: 100%; display: block; }
+  #ovHero .legend svg { width: auto; display: inline-block; }
   #ovHero svg text { font-family: var(--body); }
   .hero { padding: 12px 14px; }
   .hero .status { margin: 6px -14px -12px; padding: 8px 14px; }
@@ -304,6 +303,31 @@
     .prow .stat small { display: inline; margin-left: 6px; }
     input[type=search] { width: 120px; }
   }
+  /* tour: three steps with one team (your guess, the model's answer, why) */
+  .invite { margin: 10px 0 0; font-size: 14.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+  .invite button { font: inherit; background: none; border: 0; padding: 0; cursor: pointer; color: var(--accent); }
+  .invite button.go { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  .invite button.x { color: var(--muted); font-size: 17px; line-height: 1; padding: 0 4px; }
+  .tour { padding: 14px 16px; display: grid; gap: 12px; }
+  .tour .thead { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13px; color: var(--muted); }
+  .tour .stepno { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; }
+  .tour .thead button { font: inherit; font-family: var(--label); font-size: 14px; font-weight: 600; padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--fg); cursor: pointer; }
+  .tour .thead button:hover { border-color: var(--muted); }
+  .tour h2:focus { outline: none; }
+  .tour p { margin: 0; max-width: 74ch; }
+  .tour p b { font-weight: 600; }
+  .tour p.read { font-variant-numeric: tabular-nums; min-height: 1.45em; }
+  .tour svg.strip { width: 100%; display: block; }
+  .tour svg.strip text { font-family: var(--body); }
+  .tour .games { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; align-items: center; max-width: 620px; font-variant-numeric: tabular-nums; }
+  .tour .games b { display: inline-block; min-width: 2ch; text-align: right; }
+  .tour .btn.pri { background: var(--accent); color: var(--surface); }
+  .tour input[type=range] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 30px; margin: 0; padding: 0; background: transparent; cursor: pointer; }
+  .tour input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line-strong); }
+  .tour input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line-strong); }
+  .tour input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%;
+    background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--accent); }
+  .tour input[type=range]::-moz-range-thumb { box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--accent); }
   @media (prefers-reduced-motion: no-preference) { .seg button, nav.tabs a { transition: background .15s, color .15s; } }
 </style>
 
@@ -315,7 +339,8 @@
       <div class="seg langseg" id="langSeg" role="group" aria-label="Language / 語言"><button type="button" data-lang="en" lang="en">EN</button><button type="button" data-lang="zh" lang="zh-Hant">中文</button></div>
     </div>
     <span class="sub" id="subtitle"></span>
-    <a class="howlink" id="howLink" href="explainer.html" target="_blank" rel="noopener"><span class="bi"><span lang="en">How it works ↗</span><span lang="zh-Hant">方法說明 ↗</span></span></a>
+    <span class="hlinks"><a class="howlink" href="#tour"><span class="bi"><span lang="en">Tour</span><span lang="zh-Hant">導覽</span></span></a>
+      <a class="howlink" id="howLink" href="explainer.html" target="_blank" rel="noopener"><span class="bi"><span lang="en">How it works ↗</span><span lang="zh-Hant">方法說明 ↗</span></span></a></span>
   </header>
 
   <!-- four doors: Today (the story), Teams, Players, and the Lab (every stat, model and prior) -->
@@ -328,7 +353,7 @@
 
   <!-- ===== today (overview) ===== -->
   <section id="v-overview" class="ov" hidden>
-    <div><h2 id="ovHead"></h2><p class="lede" id="ovLede"></p>
+    <div><h2 id="ovHead"></h2><p class="lede" id="ovLede"></p><p class="invite" id="ovInvite" hidden></p>
       <p class="sharerow"><button type="button" class="btn" id="ovShare"><span class="bi"><span lang="en">Share as image</span><span lang="zh-Hant">分享圖片</span></span></button></p></div>
     <div id="ovHero"></div>
     <div id="ovSurprises"></div>
@@ -337,6 +362,9 @@
     <div id="ovPlayers"></div>
     <p class="note" id="ovFoot"></p>
   </section>
+
+  <!-- ===== tour: three steps with one team; not a tab, reached from the header and from Today ===== -->
+  <section id="v-tour" class="ov" hidden><div class="panel tour" id="tourBox"></div></section>
 
   <!-- Lab: the analyst views share one control bar; model and prior sit behind "Settings" -->
   <div class="labbar" id="labBar">
@@ -373,7 +401,7 @@
     <div class="legend" id="legend3"></div>
     <svg id="funnel" role="img"></svg>
     <div id="fstatus" class="status" aria-live="polite"></div>
-    <p class="note bi blk" style="margin-top:8px"><span lang="en">If a team were exactly league average, its raw value after n games would fall inside the dark band 95% of the time and inside the light band 99.8% of the time, from game-to-game noise alone. The bands narrow as 1/√n. A team outside them is very unlikely to be average. A team inside them is not shown to be average: the games so far cannot yet separate it from average. The funnel uses no prior; the By stat view combines these numbers with a prior.</span><span lang="zh-Hant">如果一隊剛好是聯盟平均，單靠逐場雜訊，它打了 n 場後的原始數值有 95% 的機率落在深色帶內、99.8% 的機率落在淺色帶內。帶寬隨 1/√n 收窄。落在帶外的球隊幾乎不可能只是平均水準；落在帶內並不代表就是平均，只是目前的場數還無法把它和平均區分開。漏斗圖不使用先驗；「依數據」檢視才把這些數字和先驗結合。</span></p>
+    <p class="note bi blk" style="margin-top:8px"><span lang="en">The bands show where an average team would be from luck alone. A team outside the bands is almost certainly not average. A team inside the bands can still be different from average: there are not enough games to tell. This view uses raw values only.</span><span lang="zh-Hant">色帶是一支平均水準的球隊單靠運氣會落在的範圍。在帶外的球隊幾乎可以確定不是平均水準。在帶內的球隊也可能和平均不同，只是場數還不夠判斷。這個檢視只用原始數值。</span></p>
   </section>
 
   <!-- ===== by team ===== -->
@@ -388,14 +416,14 @@
       <div class="legend" id="legend2"></div>
       <div class="tc" id="teamCard"></div>
       <div id="tstatus" class="status" aria-live="polite"></div>
-      <p class="note bi blk" style="margin-top:8px"><span lang="en">Label: <b>clearly</b> = the 95% range excludes this season's league average; <b>likely</b> = the 68% range does; <b>can't tell yet</b> = the games so far cannot separate this team from average. Pace, 3PAr, FTR, AST% and Opp. 3PAr are style stats, so their labels say high or low, not better or worse. Click a stat to open it in the Lab.</span><span lang="zh-Hant">標籤：<b>明顯</b> = 95% 區間不含本季聯盟平均；<b>可能</b> = 68% 區間不含；<b>還看不出</b> = 目前的比賽還無法把這隊和平均區分開。Pace、3PAr、FTR、AST%、Opp. 3PAr 是風格數據，標籤顯示偏高或偏低，而非好壞。點數據名稱可在「進階」中開啟。</span></p>
+      <p class="note bi blk" style="margin-top:8px"><span lang="en"><b>Clearly</b> and <b>likely</b> show how sure we are that the team is different from the league average. <b>Can't tell yet</b>: the team has not played enough games. Style stats (Pace, 3PAr, FTR, AST%, Opp. 3PAr) say high or low, not better or worse. Click a stat to open it in the Lab.</span><span lang="zh-Hant"><b>明顯</b>和<b>可能</b>表示我們多確定這隊和聯盟平均不同。<b>還看不出</b>：比賽場數還不夠。風格數據（Pace、3PAr、FTR、AST%、Opp. 3PAr）只分偏高或偏低，不分好壞。點數據名稱可在「進階」開啟。</span></p>
     </div>
   </section>
 
   <!-- ===== table ===== -->
   <section id="v-table" hidden>
     <div class="wrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
-    <p class="note bi blk" style="margin-top:8px"><span lang="en">± is one standard deviation of the team's true level under that prior: the true value is within estimate ± SD about 68% of the time. Δ is the change since last season relative to the league (the league-wide shift is removed), and z is Δ in units of sampling noise. Click a header to sort; click again to reverse. Click a team to open its page.</span><span lang="zh-Hant">± 是該先驗下球隊真實水準的一個標準差：約 68% 的機率真實值落在估計 ± SD 之內。Δ 是相對於聯盟的季間變化（已扣除全聯盟的整體變動），z 是 Δ 除以抽樣雜訊。點欄位標題排序，再點一次反向。點球隊開啟球隊頁。</span></p>
+    <p class="note bi blk" style="margin-top:8px"><span lang="en">±: the true level is inside estimate ± this value about 68% of the time. Δ: the change from last season, compared with the league. z: Δ divided by its noise; above 2 is probably not luck. Click a header to sort. Click a team to open its page.</span><span lang="zh-Hant">±：真實水準約有 68% 的機率落在估計值 ± 這個數字之內。Δ：相對於聯盟，比上季變了多少。z：Δ 除以它的雜訊；超過 2 就不太可能只是運氣。點欄位標題可排序，點球隊可開啟球隊頁。</span></p>
   </section>
 
   <!-- ===== players: which changes from last season are real ===== -->
@@ -498,8 +526,6 @@
   const fmtSd = (v, st) => v == null ? "—" : (isPct(st) ? v * 100 : v).toFixed(1);
   const unitWord = st => isPct(st) ? T(" pct pts", " 個百分點") : "";
   const ordEn = n => n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th");
-  // "2016-2025" (season end years) -> "2015-16 to 2024-25"
-  const seasonSpan = (spec, zh = ZH()) => { const m = /^(\d{4})-(\d{4})$/.exec(spec || ""); return m ? `${m[1] - 1}-${m[1].slice(2)}${zh ? " 至 " : " to "}${m[2] - 1}-${m[2].slice(2)}` : (spec || (zh ? "過去球季" : "past seasons")); };
   const NTEAMS = DATA.teams.length;
 
   // ---------- header / controls ----------
@@ -508,8 +534,8 @@
   DATA.stats.forEach((s, i) => { const o = document.createElement("option"); o.value = i; o.textContent = s.name; $("stat").appendChild(o); });
   MODELS.forEach(([k]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.model = k; b.innerHTML = MLB(k); if (k === "full" && !DATA.has_full) b.disabled = true; $("modelSeg").appendChild(b); });
   priorNames.forEach(nm => { const b = document.createElement("button"); b.type = "button"; b.dataset.prior = nm; b.innerHTML = PLB(nm); $("priorSeg").appendChild(b); });
-  $("srcNote").innerHTML = `<span lang="en">Data: box scores from <a href="https://www.basketball-reference.com/" target="_blank" rel="noopener">Basketball-Reference.com</a> (Sports Reference LLC); k and σ<sub>e</sub> from ${seasonSpan(DATA.k_seasons, false)}. Each stat keeps one x-axis across models and priors, so a range that moves really moved. Method, definitions and back-tests: <a class="howlink xl" href="explainer.html" target="_blank" rel="noopener">how it works</a>. Not affiliated with the NBA. Questions, errors or feedback: <a href="https://github.com/wangsix/is-it-real/issues" target="_blank" rel="noopener">GitHub Issues</a>. Visits are counted with <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a>, without cookies.</span>` +
-    `<span lang="zh-Hant">資料來源：<a href="https://www.basketball-reference.com/" target="_blank" rel="noopener">Basketball-Reference.com</a>（Sports Reference LLC）逐場數據；k 與 σ<sub>e</sub> 取自 ${seasonSpan(DATA.k_seasons, true)} 球季。每項數據在不同模型與先驗之間使用同一條 x 軸，所以區間移動就是真的移動。方法、定義與回測：<a class="howlink xl" href="explainer.html" target="_blank" rel="noopener">方法說明</a>。本站與 NBA 無關。問題、錯誤或意見：<a href="https://github.com/wangsix/is-it-real/issues" target="_blank" rel="noopener">GitHub Issues</a>。以 <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> 統計造訪次數，不使用 cookie。</span>`;
+  $("srcNote").innerHTML = `<span lang="en">Data: box scores from <a href="https://www.basketball-reference.com/" target="_blank" rel="noopener">Basketball-Reference.com</a> (Sports Reference LLC). Method, definitions and tests: <a class="howlink xl" href="explainer.html" target="_blank" rel="noopener">How it works</a>. This site is not affiliated with the NBA. Questions or errors: <a href="https://github.com/wangsix/is-it-real/issues" target="_blank" rel="noopener">GitHub Issues</a>. <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> counts visits and uses no cookies.</span>` +
+    `<span lang="zh-Hant">資料來源：<a href="https://www.basketball-reference.com/" target="_blank" rel="noopener">Basketball-Reference.com</a>（Sports Reference LLC）逐場數據。方法、定義與檢驗：<a class="howlink xl" href="explainer.html" target="_blank" rel="noopener">方法說明</a>。本站與 NBA 無關。問題或錯誤：<a href="https://github.com/wangsix/is-it-real/issues" target="_blank" rel="noopener">GitHub Issues</a>。以 <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> 統計造訪次數，不使用 cookie。</span>`;
 
   const S = () => DATA.stats[state.stat];
   const hasFull = st => st.beta != null;
@@ -551,39 +577,42 @@
     return mk(good ? "good" : "bad", `${level[0]} ${good ? "better" : "worse"}`, `${level[1]}${good ? "較好" : "較差"}`);
   }
 
+  // Lab (By stat) and Teams.  By stat shows one stat, so one kind of read; the team page mixes both kinds.
   function legend(target) {
-    const sw = (inner, w = 34) => `<svg width="${w}" height="14" aria-hidden="true">${inner}</svg>`;
+    const style = target === "legend" && S().style, both = target === "legend2";
     $(target).innerHTML =
-      `<span>${sw('<rect x="2" y="3" width="30" height="8" rx="2" fill="var(--accent)" opacity=".85"/>')} ${B("68% range of true level", "真實水準 68% 區間")}</span>` +
-      (state.band2 ? `<span>${sw('<line x1="1" y1="7" x2="33" y2="7" stroke="var(--accent)" stroke-width="2" opacity=".4"/>')} ${B("95% range", "95% 區間")}</span>` : "") +
-      `<span>${sw('<rect x="14" y="1" width="5" height="12" fill="var(--fg)" />', 34)} ${B("estimate", "估計值")}</span>` +
-      `<span>${sw('<circle cx="17" cy="7" r="4" fill="none" stroke="var(--raw)" stroke-width="2"/>')} ${B("this season raw", "本季原始值")}</span>` +
-      `<span>${sw('<line x1="17" y1="2" x2="17" y2="12" stroke="var(--last)" stroke-width="2"/>')} ${B("last season", "上季")}</span>` +
-      `<span>${sw('<line x1="17" y1="0" x2="17" y2="14" stroke="var(--fg)" stroke-dasharray="2 2"/>')} ${B("league avg, same model", "聯盟平均（同模型）")}</span>`;
+      `<span>${SW.band()} ${B("68% range of true level", "真實水準 68% 區間")}</span>` +
+      (state.band2 ? `<span>${SW.wide()} ${B("95% range", "95% 區間")}</span>` : "") +
+      (style ? "" : `<span>${SW.band(TONE.good)}${SW.band(TONE.bad)} ${B("better / worse than average", "優於／差於平均")}</span>`) +
+      (style || both ? `<span>${SW.band(TONE.hi)} ${B("high / low (style stat)", "偏高／偏低（風格數據）")}</span>` : "") +
+      `<span>${SW.arrow()} ${B("last season → estimate", "上季 → 估計值")}</span>` +
+      `<span>${SW.raw()} ${B("this season raw", "本季原始值")}</span>` +
+      `<span>${SW.avg()} ${B("league avg, same model", "聯盟平均（同模型）")}</span>`;
   }
 
   // ---------- summary line + info popovers ----------
+  const HOWLINK = '<a class="xl" href="explainer.html" target="_blank" rel="noopener">';   // setExplainerLinks points it at the right copy and language
   const PRIOR_ABOUT_ZH = {
-    "league mean": "把每隊往本季聯盟平均拉，權重為 k 場。不使用任何球隊資訊。",
-    "last season": "上季相對聯盟的差距全數沿用，權重為 k。假設休賽季沒有任何變化。",
-    "regressed last season": "上季差距乘上 ρ（逐年延續的比例，以 2016–2026 擬合）。權重 K 取決於這種預測通常差多少。",
-    "continuity-adjusted": "同回歸上季，但 ρ 與 K 依 c 而定：c 是上季上場時間仍留在陣中的比例。陣容完整的球隊延續較多，先驗權重也較重。",
+    "league mean": "每隊都從聯盟平均出發，不使用任何球隊資訊。",
+    "last season": "每隊都從上季的水準出發，假設休賽季沒有任何變化。",
+    "regressed last season": "每隊從上季的水準出發，再往聯盟平均拉回一部分。",
+    "continuity-adjusted": "同「回歸上季」，但陣容留下越多，就越接近上季的水準。",
   };
   const MODEL_ABOUT_ZH = {
-    season: "本季至今視為一個固定的真實水準，每場比賽權重相同。",
-    form: "真實水準每場可能小幅漂移，所以近期比賽權重略高、區間較寬。2016–2025 的回測顯示，需要這樣較寬的區間，68%／95% 的涵蓋率才會準確。",
-    full: "近況模型，再把每場缺陣球員的戰力補回（球員近三季 BPM × 缺陣分鐘，乘上 β）。代表這套陣容以正常輪替出賽時的水準。僅限 Net Rtg 與 Off Rtg：回測中防守 BPM 沒有可用的訊號。",
+    season: "整季只有一個真實水準，每場比賽的權重相同。",
+    form: "真實水準可以慢慢變動。近期比賽的權重略高，區間也比較寬。",
+    full: "近況模型，再補回缺陣球員的影響，代表主力都在時的水準。只用於 Net Rtg 和 Off Rtg。",
   };
   const PRIOR_ABOUT = {
-    "league mean": "Pads every team toward this season's league average with k games of it. Knows nothing about the team.",
-    "last season": "Last season's gap from the league, carried over in full with weight k. Assumes no off-season change.",
-    "regressed last season": "Last season's gap shrunk by ρ (how much carries over year to year, fitted on 2016–2026). Its weight K comes from how wrong that projection usually is.",
-    "continuity-adjusted": "Like Regressed, but ρ and K depend on c, the share of last season's minutes still on the roster. Intact rosters carry over more and get a heavier prior.",
+    "league mean": "Starts each team at the league average. Uses no data about the team.",
+    "last season": "Starts each team at last season's level. Assumes that nothing changed in the off-season.",
+    "regressed last season": "Starts each team at last season's level, moved part of the way to the league average.",
+    "continuity-adjusted": "As Regressed, but a team that kept more of its roster stays nearer to last season's level.",
   };
   const MODEL_ABOUT = {
-    season: "One constant true level for the season so far; every game counts the same.",
-    form: "The true level may drift a little each game, so recent games count slightly more and ranges are wider. Back-testing on 2016–2025 showed the wider ranges are needed for honest 68%/95% coverage.",
-    full: "Current form after crediting each game for the talent that sat out (players' BPM over the last three seasons × minutes missed, scaled by β). The level this roster would play at with its normal rotation. Net and Off Rtg only: defensive BPM showed no usable signal in back-tests.",
+    season: "One true level for the season. Each game has the same weight.",
+    form: "The true level can change slowly. Recent games have a little more weight, and the ranges are wider.",
+    full: "Current form, with a correction for players who did not play. It shows the level of the team with its usual players. Net Rtg and Off Rtg only.",
   };
   const weightRange = (st, nm) => {
     const ws = st.rows.map(r => r[nm + " w"]).filter(w => w != null);
@@ -647,28 +676,28 @@
   function popHTML(kind) {
     const st = S(), item = (cur, dt, dd) => `<div class="${cur ? "cur" : ""}"><dt>${dt}</dt><dd>${dd}</dd></div>`;
     const lm = fmt(st.league_mean, st, { plain: true }), ll = fmt(st.league_mean_last, st, { plain: true });
-    const oppNote = st.opp_adjusted && st.name === "Pace" ? `<p>${T("Pace is one number per game that both teams make together. The estimates count each game against the opponent's own estimated pace, so a fast game against a fast team says less about this team. Raw is not adjusted. In back-tests on 2016–2025 this lowered the squared error by 3 to 6%.", "節奏是每場比賽兩隊一起打出來的同一個數字。估計值把每場比賽依對手自己的估計節奏調整，所以對上快節奏球隊打出的快節奏，比較不能說明這支球隊本身。「本季」原始值不調整。2016–2025 的回測中，這讓平方誤差降低 3 到 6%。")}</p>`
-      : st.opp_adjusted ? `<p>${T("The estimates count each game against the opponent's own estimated level, so a result against a strong team is worth more. Raw is not adjusted. In back-tests on 2016–2025 this lowered the squared error by 1 to 2%; a home/away term did not help.", "估計值把每場比賽依對手的估計水準調整，所以對強隊的戰績更有份量。「本季」原始值不調整。2016–2025 的回測中，這讓平方誤差降低 1 到 2%；主客場修正則沒有幫助。")}</p>` : "";
+    const how = `<p>${T(`Formulas and tests: ${HOWLINK}How it works</a>.`, `公式與檢驗：${HOWLINK}方法說明</a>。`)}</p>`;
+    const oppNote = st.opp_adjusted && st.name === "Pace" ? `<p>${T("Both teams set the pace of a game. The estimate allows for the opponent's pace. The raw value has no such adjustment.", "一場比賽的節奏是兩隊一起打出來的。估計值會考慮對手的節奏；原始值沒有這項調整。")}</p>`
+      : st.opp_adjusted ? `<p>${T("The estimate allows for the strength of each opponent: a result against a strong team counts for more. The raw value has no such adjustment.", "估計值會考慮每個對手的強度：對強隊的戰績更有份量。原始值沒有這項調整。")}</p>` : "";
     if (kind === "stat") return `<h3>${st.name}</h3>${STAT_DEF[st.name] ? `<p>${T(...STAT_DEF[st.name])}</p>` : ""}${oppNote}<dl>` +
-      item(false, T(`k = ${fmtK(st.k, 1)} games`, `k = ${fmtK(st.k, 1)} 場`), T(`After k games this stat is half signal, half noise; the smaller k, the sooner it can be trusted. Formally k = noise variance ÷ variance of true levels, and reliability after n games = n/(n+k).`, `打滿 k 場後，這項數據一半是訊號、一半是雜訊；k 越小，越早可以相信。正式定義：k = 雜訊變異 ÷ 真實水準變異，n 場後的信度 = n/(n+k)。`)) +
-      item(false, T(`single-game noise σ<sub>e</sub> = `, `單場雜訊 σ<sub>e</sub> = `) + fmtSd(st.noise_sd, st) + unitWord(st), T(`How much one game's value scatters around the team's true level.`, `單場數值圍繞球隊真實水準的離散程度。`)) +
-      item(false, T(`spread of true levels σ<sub>T</sub> = `, `真實水準差距 σ<sub>T</sub> = `) + fmtSd(st.true_sd, st) + unitWord(st), T(`How far apart teams really are. k = (σ<sub>e</sub>/σ<sub>T</sub>)².`, `球隊之間實際差多少。k = (σ<sub>e</sub>/σ<sub>T</sub>)²。`)) +
-      item(false, T(`league average ${lm}`, `聯盟平均 ${lm}`), T(`This season's mean of the 30 teams (last season ${ll}). The dashed line and the better/worse chips use it.`, `本季 30 隊的平均（上季 ${ll}）。虛線與較好／較差標籤以此為準。`)) +
-      `</dl><p>${T(`Range of a team's true level: σ<sub>e</sub>/√(G+K) with G games played and K the prior's weight in games.`, `球隊真實水準的區間寬度：σ<sub>e</sub>/√(G+K)，G 為已賽場數，K 為先驗相當的場數。`)}</p>`;
+      item(false, T(`k = ${fmtK(st.k, 1)} games`, `k = ${fmtK(st.k, 1)} 場`), T("After k games, this stat is half skill and half luck. A small k means that you can trust the stat early.", "打了 k 場後，這項數據一半是實力、一半是運氣。k 越小，越早可以相信。")) +
+      item(false, T(`single-game noise σ<sub>e</sub> = `, `單場雜訊 σ<sub>e</sub> = `) + fmtSd(st.noise_sd, st) + unitWord(st), T("How much one game moves around the team's true level.", "單場數值在球隊真實水準附近的起伏。")) +
+      item(false, T(`spread of true levels σ<sub>T</sub> = `, `真實水準差距 σ<sub>T</sub> = `) + fmtSd(st.true_sd, st) + unitWord(st), T("How different the teams really are.", "球隊之間實際差多少。")) +
+      item(false, T(`league average ${lm}`, `聯盟平均 ${lm}`), T(`The mean of the ${NTEAMS} teams this season (last season ${ll}). The dashed line shows it.`, `本季 ${NTEAMS} 隊的平均（上季 ${ll}），圖上的虛線。`)) +
+      `</dl>${how}`;
     if (kind === "model") return `<h3>${T("Model", "模型")}</h3><dl>` + MODELS.map(([k]) => {
       let extra = "";
       if (k === "form") extra = T(` For ${st.name}: ${hlText(st)}.`, `${st.name}：${hlText(st)}。`);
       const lsh = st.league_mean_full != null ? fmtSd(Math.abs(st.league_mean_full - st.league_mean), st) : null;
-      if (k === "full") extra = hasFull(st) ? T(` For ${st.name}: β = ${st.beta.toFixed(2)}. Teams so far miss talent worth ${lsh} on average, so the league average, the priors and the dashed line all move by that much.`,
-                                                `${st.name}：β = ${st.beta.toFixed(2)}。目前各隊平均缺陣戰力相當於 ${lsh}，所以聯盟平均、先驗與虛線都一起移動這個量。`)
+      if (k === "full") extra = hasFull(st) ? T(` For ${st.name}: β = ${st.beta.toFixed(2)}. On average, teams miss talent worth ${lsh}. The league average and the dashed line move by that value.`,
+                                                `${st.name}：β = ${st.beta.toFixed(2)}。各隊平均缺陣戰力相當於 ${lsh}，聯盟平均和虛線也跟著移動這個量。`)
         : DATA.has_full ? T(` Not available for ${st.name}; it shows current form.`, `${st.name} 不適用，顯示近況。`) : T(" Not available yet: needs this season's player minutes.", "目前無法使用：需要本季球員上場時間。");
       return item(k === state.model, ML(k), T(MODEL_ABOUT[k], MODEL_ABOUT_ZH[k]) + extra);
-    }).join("") + `</dl>`;
+    }).join("") + `</dl>${how}`;
     return `<h3>${T("Prior", "先驗")}</h3><dl>` + st.priors.map(p => item(p.name === state.prior, PL(p.name),
       T(`${PRIOR_ABOUT[p.name] || ""} <br>For ${st.name}: ${noteOf(p)}. Weight on this season's games: ${weightRange(st, p.name)}${state.model === "season" ? "" : " (before drift)"}.`,
         `${PRIOR_ABOUT_ZH[p.name] || ""}<br>${st.name}：${noteOf(p)}。本季比賽權重：${weightRange(st, p.name)}${state.model === "season" ? "" : "（漂移前）"}。`))).join("") +
-      `</dl><p>${T(`Every prior is centred on this season's league average plus the team's gap from last season's, so league-wide shifts are not read as team changes. Estimate = w·(this season) + (1−w)·prior, with w = G/(G+K).`,
-        `每個先驗都以本季聯盟平均加上球隊上季相對聯盟的差距為中心，所以全聯盟的整體變動不會被誤認為球隊變化。估計 = w·（本季）+ (1−w)·先驗，w = G/(G+K)。`)}</p>`;
+      `</dl>${how}`;
   }
   const pop = { kind: null, btn: null, pinned: false, t: 0 };
   function placePop() {
@@ -680,7 +709,7 @@
     clearTimeout(pop.t);
     if (pop.btn && pop.btn !== btn) pop.btn.setAttribute("aria-expanded", "false");
     Object.assign(pop, { kind: btn.dataset.pop, btn, pinned: pinned || (pop.btn === btn && pop.pinned) });
-    $("pop").innerHTML = popHTML(pop.kind); $("pop").hidden = false; btn.setAttribute("aria-expanded", "true"); placePop();
+    $("pop").innerHTML = popHTML(pop.kind); setExplainerLinks(); $("pop").hidden = false; btn.setAttribute("aria-expanded", "true"); placePop();
   }
   function closePop() {
     clearTimeout(pop.t);
@@ -699,7 +728,7 @@
   document.addEventListener("click", () => { if (pop.kind) closePop(); });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && pop.kind) { const b = pop.btn; closePop(); b.focus(); } });
   window.addEventListener("resize", () => { if (pop.kind) placePop(); });
-  const refreshPop = () => { if (pop.kind) { $("pop").innerHTML = popHTML(pop.kind); placePop(); } };
+  const refreshPop = () => { if (pop.kind) { $("pop").innerHTML = popHTML(pop.kind); setExplainerLinks(); placePop(); } };
   // explainer.html is next to index.html; the single-file build (data inlined) has no such file
   const EXPLAINER = INLINE ? "https://claude.ai/artifact/EFjwZa4phhtrLgaZqVXpQD" : "explainer.html";
   // Same tab when explainer.html is next to this page: a claude.ai artifact cannot open its second page in a new tab.
@@ -732,6 +761,41 @@
     return out;
   }
 
+  // ---------- marks ----------
+  // Every chart draws a row the same way (shareMarks draws it on a canvas).  The band is the likely
+  // range (68%) and carries the weight: grey, or the colour of the row's read (TONE).  With `wide`, a
+  // thin line on each side extends it to the 95% range.  A thin ink arrow runs from the reference value
+  // (start tick: the expected value on Today, last season's elsewhere) to the estimate (solid
+  // arrowhead); a dotted line covers the rest of the way to this season's value (hollow circle).  A move
+  // too short for a shaft keeps its arrowhead, so the direction stays; no move, or no reference
+  // (t.exp == null), is a dot.  `titles` adds hover text to the marks.
+  const BAND_OP = [.3, .5];   // opacity of the band: grey, and coloured
+  const TONE = { good: "var(--good)", bad: "var(--bad)", hi: "var(--accent)" };   // by chip class; "neutral" has none
+  function rowMark(t, X, cy, c, k = 1, titles, wide) {
+    const x1 = X(t.guess), x0 = t.exp == null ? x1 : X(t.exp), xs = X(t.raw), d = x1 - x0, sg = Math.sign(d) || 1;
+    const xr = X(t.guess - t.s), xr2 = X(t.guess + t.s), hl = 6.5 * k, hw = 4 * k, col = c || "var(--muted)", op = c ? BAND_OP[1] : BAND_OP[0];
+    const tt = key => titles ? `<title>${titles[key]}</title>` : "";
+    const far = (a, b) => `<line x1="${a}" x2="${b}" y1="${cy}" y2="${cy}" stroke="${col}" stroke-width="${2 * k}" opacity="${op + .15}"/>`;
+    const tip = Math.abs(d) < 1.5 ? `<circle cx="${x1}" cy="${cy}" r="${3 * k}" fill="var(--fg)">${tt("guess")}</circle>`
+      : (Math.abs(d) > hl ? `<line x1="${x0}" x2="${x1 - sg * (hl - 1)}" y1="${cy}" y2="${cy}" stroke="var(--fg)" stroke-width="${1.4 * k}" opacity=".5"/>` +
+                            `<line x1="${x0}" x2="${x0}" y1="${cy - 5 * k}" y2="${cy + 5 * k}" stroke="var(--fg)" stroke-width="${1.6 * k}">${tt("exp")}</line>` : "") +
+        `<polygon points="${x1},${cy} ${x1 - sg * hl},${cy - hw} ${x1 - sg * hl},${cy + hw}" fill="var(--fg)">${tt("guess")}</polygon>`;
+    const from = (xs - x1) * sg > 6 * k ? x1 : (xs - x0) * sg < -6 * k ? x0 : null;
+    const rest = from == null ? "" : `<line x1="${from}" x2="${xs}" y1="${cy}" y2="${cy}" stroke="var(--fg)" stroke-width="${1.2 * k}" stroke-dasharray="${1.5 * k} ${3 * k}" opacity=".5"/>`;
+    return (wide ? far(X(t.guess - 2 * t.s), xr) + far(xr2, X(t.guess + 2 * t.s)) : "") +
+      `<rect x="${xr}" y="${cy - 6.5 * k}" width="${Math.max(1, xr2 - xr)}" height="${13 * k}" rx="${2.5 * k}" fill="${col}" opacity="${op}">${tt("range")}</rect>` + rest + tip +
+      `<circle cx="${xs}" cy="${cy}" r="${3.6 * k}" fill="var(--surface)" stroke="var(--fg)" stroke-width="${1.5 * k}">${tt("raw")}</circle>`;
+  }
+  // legend swatches of those marks, the same in every legend
+  const SW = {
+    box: (inner, w = 26) => `<svg width="${w}" height="14" aria-hidden="true">${inner}</svg>`,
+    band: col => SW.box(`<rect x="1" y="0.5" width="24" height="13" rx="2.5" fill="${col || "var(--muted)"}" opacity="${col ? BAND_OP[1] : BAND_OP[0]}"/>`),
+    wide: () => SW.box(`<line x1="1" x2="25" y1="7" y2="7" stroke="var(--muted)" stroke-width="2" opacity="${BAND_OP[0] + .15}"/>`),
+    arrow: () => SW.box('<line x1="2" x2="2" y1="2" y2="12" stroke="var(--fg)" stroke-width="1.6"/><line x1="2" x2="18" y1="7" y2="7" stroke="var(--fg)" stroke-width="1.4" opacity=".5"/><polygon points="24,7 17.5,3 17.5,11" fill="var(--fg)"/>'),
+    raw: () => SW.box('<line x1="1" x2="15" y1="7" y2="7" stroke="var(--fg)" stroke-width="1.2" stroke-dasharray="1.5 3" opacity=".5"/><circle cx="20" cy="7" r="3.6" fill="var(--surface)" stroke="var(--fg)" stroke-width="1.5"/>'),
+    avg: () => SW.box('<line x1="9" y1="0" x2="9" y2="14" stroke="var(--fg)" stroke-dasharray="2 2"/>', 18),
+  };
+
   // ---------- view: by stat ----------
   function drawForest() {
     const st = S(), rows = displayRows(st), svg = $("forest");
@@ -756,12 +820,8 @@
                           "aria-label": T(`${rk}. ${r.team}: estimate ${fmt(e, st)} ± ${fmtSd(s, st)}. Enter opens the team page.`, `第 ${rk} 名 ${r.team}：估計 ${fmt(e, st)} ± ${fmtSd(s, st)}。按 Enter 開啟球隊頁。`) });
       g.appendChild(el("rect", { class: "bg", x: 0, y, width: W, height: rowH, fill: i % 2 ? "var(--stripe)" : "transparent" }));
       g.appendChild(el("text", { x: 4, y: cy + 4, "font-size": 12, fill: moved ? "var(--accent)" : "var(--muted)", "font-weight": moved ? 600 : 400 }, rk));
-      g.appendChild(el("text", { x: narrow ? 22 : 28, y: cy + 5, "font-size": narrow ? 14 : 15, "font-weight": 600, fill: "var(--fg)", style: "font-family: var(--label)" }, r.team));
-      if (state.band2) g.appendChild(el("line", { x1: X(e - 2 * s), x2: X(e + 2 * s), y1: cy, y2: cy, stroke: "var(--accent)", "stroke-width": 2, opacity: .4 }));
-      g.appendChild(el("rect", { x: X(e - s), y: cy - 5, width: Math.max(1, X(e + s) - X(e - s)), height: 10, rx: 2, fill: "var(--accent)", opacity: .85 }));
-      if (r.last != null) g.appendChild(el("line", { x1: X(r.last), x2: X(r.last), y1: cy - 8, y2: cy + 8, stroke: "var(--last)", "stroke-width": 2 }));
-      g.appendChild(el("circle", { cx: X(r.raw), cy, r: 4, fill: "var(--surface)", stroke: "var(--raw)", "stroke-width": 2 }));
-      g.appendChild(el("rect", { x: X(e) - 2.5, y: cy - 7, width: 5, height: 14, fill: "var(--fg)", stroke: "var(--surface)", "stroke-width": 1 }));
+      g.appendChild(el("text", { x: narrow ? 22 : 28, y: cy + 5, "font-size": 14, "font-weight": 600, fill: "var(--fg)", style: "font-family: var(--label)" }, r.team));
+      g.insertAdjacentHTML("beforeend", rowMark({ exp: r.last, raw: r.raw, guess: e, s }, X, cy, TONE[verdict(st, r).cls], narrow ? .85 : 1.1, null, state.band2));
       g.appendChild(el("text", { x: W - 4, y: cy + 4, "font-size": 13, fill: "var(--fg)", "text-anchor": "end", "font-variant-numeric": "tabular-nums" }, `${fmt(e, st)} ± ${fmtSd(s, st)}`));
       const open = () => { state.team = r.team; go("byteam"); };
       g.addEventListener("mouseenter", () => showStatus(st, r, rk)); g.addEventListener("focus", () => showStatus(st, r, rk));
@@ -821,20 +881,19 @@
 
   // ---------- view: funnel ----------
   const Z95 = 1.96, Z998 = 3.09;
+  const FUNNEL_OP = [.14, .2];   // grey noise bands: the 99.8% one, and the 95% one drawn over it
   function drawFunnel() {
     const st = S(), svg = $("funnel"), m = st.league_mean, se = n => st.noise_sd / Math.sqrt(n);
     const rows = st.rows.filter(r => r.raw != null && r.g > 0);
     const zOf = r => (r.raw - m) / se(r.g);
     const out95 = rows.filter(r => Math.abs(zOf(r)) > Z95).length, out998 = rows.filter(r => Math.abs(zOf(r)) > Z998).length;
     const N = rows.length;
-    const read = out95 >= Math.max(3, 3 * 0.05 * N) ? T("Many more than chance: the spread between teams is already real for this stat.", "遠多於隨機：這項數據的球隊差距已經是真的。")
-      : out95 <= Math.max(1, 0.05 * N * 1.5) ? T("About what chance gives: so far the spread between teams is mostly noise.", "和隨機差不多：目前球隊之間的差距大多是雜訊。")
-      : T("More than chance, but only a few teams separate from average.", "多於隨機，但只有少數球隊和平均分得開。");
+    const read = out95 >= Math.max(3, 3 * 0.05 * N) ? T("That is much more than luck gives. The differences between teams are already real for this stat.", "這遠多於運氣能造成的數量：這項數據的球隊差距已經是真的。")
+      : out95 <= Math.max(1, 0.05 * N * 1.5) ? T("That is about what luck gives. The differences between teams are still mostly noise.", "這和運氣造成的數量差不多：球隊之間的差距目前大多還是雜訊。")
+      : T("That is more than luck gives, but only a few teams are clearly different from average.", "這比運氣造成的多，但只有少數球隊和平均明顯不同。");
     $("fsummary").innerHTML = T(
-      `<b>${st.name}</b>: <b>${out95} of ${N}</b> teams ${out95 === 1 ? "is" : "are"} outside the 95% noise band (about ${(0.05 * N).toFixed(1)} if every team were average), ` +
-      `<b>${out998}</b> outside the 99.8% band (about ${(0.002 * N).toFixed(2)}). ${read} Single-game noise σ<sub>e</sub> = ${fmtSd(st.noise_sd, st)}${unitWord(st)}; k = ${fmtK(st.k, 1)} games.`,
-      `<b>${st.name}</b>：${N} 隊中有 <b>${out95}</b> 隊落在 95% 雜訊帶外（如果每隊都是平均，約為 ${(0.05 * N).toFixed(1)} 隊），` +
-      `<b>${out998}</b> 隊落在 99.8% 帶外（約 ${(0.002 * N).toFixed(2)} 隊）。${read}單場雜訊 σ<sub>e</sub> = ${fmtSd(st.noise_sd, st)}${unitWord(st)}；k = ${fmtK(st.k, 1)} 場。`);
+      `<b>${st.name}</b>: <b>${out95} of ${N}</b> team${out95 === 1 ? " is" : "s are"} outside the 95% band (luck alone gives about ${(0.05 * N).toFixed(1)}), and <b>${out998}</b> outside the 99.8% band (luck alone: ${(0.002 * N).toFixed(2)}). ${read}`,
+      `<b>${st.name}</b>：${N} 隊中有 <b>${out95}</b> 隊在 95% 帶外（單靠運氣約 ${(0.05 * N).toFixed(1)} 隊），<b>${out998}</b> 隊在 99.8% 帶外（單靠運氣約 ${(0.002 * N).toFixed(2)} 隊）。${read}`);
     const W = Math.max(320, svg.parentElement.clientWidth - 24), narrow = W < 560;
     const H = narrow ? 340 : 420, left = narrow ? 46 : 58, right = narrow ? 40 : 56, top = 12, bottom = 36;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H); svg.innerHTML = "";
@@ -857,7 +916,7 @@
       svg.appendChild(el("line", { x1: X(n), x2: X(n), y1: top, y2: H - bottom, stroke: "var(--line)", "stroke-width": 1 }));
       svg.appendChild(el("text", { x: X(n), y: H - bottom + 15, "font-size": 12, fill: "var(--muted)", "text-anchor": "middle" }, n));
     });
-    svg.appendChild(el("text", { x: (left + W - right) / 2, y: H - 4, "font-size": 12.5, fill: "var(--muted)", "text-anchor": "middle" }, T("games played (square-root scale)", "已賽場數（平方根刻度）")));
+    svg.appendChild(el("text", { x: (left + W - right) / 2, y: H - 4, "font-size": 12, fill: "var(--muted)", "text-anchor": "middle" }, T("games played (square-root scale)", "已賽場數（平方根刻度）")));
     // noise bands, clipped to the plot area
     const clipId = "fclip";
     const defs = el("defs", {}), cp = el("clipPath", { id: clipId });
@@ -868,8 +927,8 @@
       return up.concat(dn).join(" ");
     };
     const gBands = el("g", { "clip-path": `url(#${clipId})`, "pointer-events": "none" });
-    gBands.appendChild(el("polygon", { points: band(Z998), fill: "var(--band998)" }));
-    gBands.appendChild(el("polygon", { points: band(Z95), fill: "var(--band95)" }));
+    gBands.appendChild(el("polygon", { points: band(Z998), fill: "var(--muted)", opacity: FUNNEL_OP[0] }));
+    gBands.appendChild(el("polygon", { points: band(Z95), fill: "var(--muted)", opacity: FUNNEL_OP[1] }));
     gBands.appendChild(el("line", { x1: left, x2: W - right, y1: Y(m), y2: Y(m), stroke: "var(--fg)", "stroke-dasharray": "3 3", "stroke-width": 1 }));
     svg.appendChild(gBands);
     // points: inside the 95% band hollow, outside filled (good / bad, or accent for style stats);
@@ -928,13 +987,13 @@
     box.append(b, t, cardButton(r.team));
   }
   function legendFunnel() {
-    const sw = (inner, w = 34) => `<svg width="${w}" height="14" aria-hidden="true">${inner}</svg>`;
+    const band = (...ops) => SW.box(ops.map(o => `<rect x="1" y="0.5" width="24" height="13" rx="2.5" fill="var(--muted)" opacity="${o}"/>`).join(""));
     $("legend3").innerHTML =
-      `<span>${sw('<rect x="2" y="2" width="30" height="10" rx="2" fill="var(--band95)"/>')} ${B("95% noise band", "95% 雜訊帶")}</span>` +
-      `<span>${sw('<rect x="2" y="2" width="30" height="10" rx="2" fill="var(--band998)"/>')} ${B("99.8% noise band", "99.8% 雜訊帶")}</span>` +
-      `<span>${sw('<line x1="1" y1="7" x2="33" y2="7" stroke="var(--fg)" stroke-dasharray="3 3"/>')} ${B("league avg this season", "本季聯盟平均")}</span>` +
-      `<span>${sw('<circle cx="17" cy="7" r="4.5" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.5"/>')} ${B("inside 95% band", "在 95% 帶內")}</span>` +
-      `<span>${sw('<path d="M10,1.5 L15.5,11 L4.5,11 Z" fill="var(--good)"/><path d="M24,12.5 L29.5,3 L18.5,3 Z" fill="var(--bad)"/>')} ${B("outside: better / worse", "帶外：較好／較差")}</span>`;
+      `<span>${band(...FUNNEL_OP)} ${B("95% noise band", "95% 雜訊帶")}</span>` +
+      `<span>${band(FUNNEL_OP[0])} ${B("99.8% noise band", "99.8% 雜訊帶")}</span>` +
+      `<span>${SW.box('<line x1="1" y1="7" x2="25" y2="7" stroke="var(--fg)" stroke-dasharray="3 3"/>')} ${B("league avg this season", "本季聯盟平均")}</span>` +
+      `<span>${SW.box('<circle cx="13" cy="7" r="4.5" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.5"/>')} ${B("inside 95% band", "在 95% 帶內")}</span>` +
+      `<span>${SW.box('<path d="M7,1.5 L12.5,11 L1.5,11 Z" fill="var(--good)"/><path d="M19,12.5 L24.5,3 L13.5,3 Z" fill="var(--bad)"/>')} ${B("outside: better / worse", "帶外：較好／較差")}</span>`;
   }
 
   // ---------- view: by team ----------
@@ -1010,14 +1069,9 @@
     svg._st = st;
     svg.appendChild(el("line", { x1: 4, x2: W - 4, y1: cy, y2: cy, stroke: "var(--line)", "stroke-width": 1 }));
     rows.forEach(x => { if (x.team !== r.team) svg.appendChild(el("line", { x1: X(est(x)), x2: X(est(x)), y1: cy - 5, y2: cy + 5, stroke: "var(--muted)", "stroke-width": 1, opacity: .45 })); });
-    const e = est(r), s = sd(r);
-    if (state.band2) svg.appendChild(el("line", { x1: X(e - 2 * s), x2: X(e + 2 * s), y1: cy, y2: cy, stroke: "var(--accent)", "stroke-width": 2, opacity: .45 }));
-    svg.appendChild(el("rect", { x: X(e - s), y: cy - 5, width: Math.max(1, X(e + s) - X(e - s)), height: 10, rx: 2, fill: "var(--accent)", opacity: .85 }));
     svg.appendChild(el("line", { x1: X(baseline(st)), x2: X(baseline(st)), y1: 1, y2: H - 1, stroke: "var(--fg)", "stroke-dasharray": "2 2" }));
-    if (r.last != null) svg.appendChild(el("line", { x1: X(r.last), x2: X(r.last), y1: cy - 8, y2: cy + 8, stroke: "var(--last)", "stroke-width": 2 }));
-    svg.appendChild(el("circle", { cx: X(r.raw), cy, r: 3.5, fill: "var(--surface)", stroke: "var(--raw)", "stroke-width": 2 }));
-    svg.appendChild(el("rect", { x: X(e) - 2, y: cy - 7, width: 4, height: 14, fill: "var(--fg)" }));
-    svg._hl = el("line", { x1: 0, x2: 0, y1: 1, y2: H - 1, stroke: "var(--raw)", "stroke-width": 2, visibility: "hidden", "pointer-events": "none" });
+    svg.insertAdjacentHTML("beforeend", rowMark({ exp: r.last, raw: r.raw, guess: est(r), s: sd(r) }, X, cy, TONE[verdict(st, r).cls], 1, null, state.band2));
+    svg._hl = el("line", { x1: 0, x2: 0, y1: 1, y2: H - 1, stroke: "var(--accent)", "stroke-width": 2, visibility: "hidden", "pointer-events": "none" });
     svg.appendChild(svg._hl);
   }
   // Readout for the team page's strips: which team each grey tick is, against the chosen team.
@@ -1143,24 +1197,6 @@
     OV_DOMAINS.set(st, d);
     return d;
   }
-  // The Today marks, in the chart and the cards (shareMarks draws the same on a canvas).  One arrow from
-  // the expected value (start tick) to the best guess (tip), coloured when the start looks real; a faint
-  // band for the likely range; a dotted line for the rest of the way to this season's value (hollow
-  // circle), the part the best guess does not follow.  A move too short for a shaft keeps its arrowhead,
-  // so the direction stays; no move at all is a dot.  `titles` adds hover text to the marks.
-  function ovArrow(t, X, cy, c, k = 1, titles) {
-    const col = c || "var(--muted)", x0 = X(t.exp), x1 = X(t.guess), xs = X(t.raw), d = x1 - x0, sg = Math.sign(d) || 1;
-    const xr = X(t.guess - t.s), wr = Math.max(1, X(t.guess + t.s) - xr), hl = 7 * k, hw = 4.5 * k;
-    const tt = key => titles ? `<title>${titles[key]}</title>` : "";
-    const tip = Math.abs(d) < 1.5 ? `<circle cx="${x1}" cy="${cy}" r="${3.2 * k}" fill="${col}">${tt("guess")}</circle>`
-      : (Math.abs(d) > hl ? `<line x1="${x0}" x2="${x1 - sg * (hl - 1)}" y1="${cy}" y2="${cy}" stroke="${col}" stroke-width="${2.6 * k}"/>` +
-                            `<line x1="${x0}" x2="${x0}" y1="${cy - 5 * k}" y2="${cy + 5 * k}" stroke="var(--fg)" stroke-width="${1.6 * k}">${tt("exp")}</line>` : "") +
-        `<polygon points="${x1},${cy} ${x1 - sg * hl},${cy - hw} ${x1 - sg * hl},${cy + hw}" fill="${col}">${tt("guess")}</polygon>`;
-    const from = (xs - x1) * sg > 6 * k ? x1 : (xs - x0) * sg < -6 * k ? x0 : null;
-    const rest = from == null ? "" : `<line x1="${from}" x2="${xs}" y1="${cy}" y2="${cy}" stroke="var(--fg)" stroke-width="${1.2 * k}" stroke-dasharray="${1.5 * k} ${3 * k}" opacity=".55"/>`;
-    return `<rect x="${xr}" y="${cy - 6 * k}" width="${wr}" height="${12 * k}" rx="2" fill="${col}" opacity=".2">${tt("range")}</rect>` + rest + tip +
-      `<circle cx="${xs}" cy="${cy}" r="${3.6 * k}" fill="var(--surface)" stroke="var(--fg)" stroke-width="${1.5 * k}">${tt("raw")}</circle>`;
-  }
   // plot width inside a card at the current page width (drawn at true size, so the dots stay round)
   const ovPlotW = () => { const w = $("v-overview").clientWidth || document.querySelector("main").clientWidth; return Math.max(200, w <= 620 ? w - 26 : w - 112 - 16 - 26); };
   function ovParts(st, t, kind) {
@@ -1172,7 +1208,7 @@
     const real = !kind && t.zReal >= 1;   // the same test as the chip below and the ▲▼ in the chart
     const svg = `<svg viewBox="0 0 ${W} 34" role="img" aria-label="${t.team}: ${T(`expected ${f(t.exp)}, this season ${f(t.raw)}, best guess ${f(t.guess)}, ${range}`, `季前預期 ${f(t.exp)}，本季 ${f(t.raw)}，最佳估計 ${f(t.guess)}，${range}`)}">` +
       `<line x1="${X(st.league_mean)}" x2="${X(st.league_mean)}" y1="2" y2="32" stroke="var(--fg)" stroke-dasharray="2 2"/>` +
-      ovArrow(t, X, cy, real ? (t.hot ? "var(--good)" : "var(--bad)") : null, 1.3, {
+      rowMark(t, X, cy, real ? (t.hot ? "var(--good)" : "var(--bad)") : null, 1.3, {
         range: T(`likely range (68%): ${rLo} to ${rHi}`, `可能範圍（68%）：${rLo} 到 ${rHi}`), exp: T(`expected before the season: ${f(t.exp)}`, `季前預期：${f(t.exp)}`),
         raw: T(`this season so far: ${f(t.raw)}`, `本季至今：${f(t.raw)}`), guess: T(`best guess: ${f(t.guess)}`, `最佳估計：${f(t.guess)}`) }) + `</svg>`;
     const late = t.g >= OV_LATE_G;   // past mid-season it is no longer a "start"
@@ -1209,13 +1245,11 @@
   // card kind for one team: before game 5 "early", a start within normal luck "flat", else a surprise (null)
   const ovKind = (t, G) => G < OV_MIN_G ? "early" : Math.abs(t.z) < 1 ? "flat" : null;
   function ovLegend() {
-    const sw = (inner, w = 26) => `<svg width="${w}" height="14" aria-hidden="true">${inner}</svg>`;
-    const arrow = col => `<line x1="2" x2="2" y1="2" y2="12" stroke="var(--fg)" stroke-width="1.6"/><line x1="2" x2="17" y1="7" y2="7" stroke="${col}" stroke-width="2.6"/><polygon points="24,7 17,2.5 17,11.5" fill="${col}"/>`;
-    return `<div class="legend"><span>${sw(arrow("var(--muted)"))} ${T("expected → best guess", "季前預期 → 最佳估計")}</span>` +
-      `<span>${sw('<line x1="1" x2="15" y1="7" y2="7" stroke="var(--fg)" stroke-width="1.2" stroke-dasharray="1.5 3" opacity=".55"/><circle cx="20" cy="7" r="3.6" fill="var(--surface)" stroke="var(--fg)" stroke-width="1.5"/>')} ${T("this season so far", "本季至今")}</span>` +
-      `<span>${sw('<rect x="1" y="1" width="24" height="12" rx="2" fill="var(--muted)" opacity=".25"/>')} ${T("likely range (68%)", "可能範圍（68%）")}</span>` +
-      `<span>${sw(arrow("var(--good)"))}${sw(arrow("var(--bad)"))} ${T("looks real", "看來是真的")}</span>` +
-      `<span>${sw('<line x1="9" y1="0" x2="9" y2="14" stroke="var(--fg)" stroke-dasharray="2 2"/>', 18)} ${T("league average", "聯盟平均")}</span></div>`;
+    return `<div class="legend"><span>${SW.band()} ${T("likely range (68%)", "可能範圍（68%）")}</span>` +
+      `<span>${SW.band(TONE.good)}${SW.band(TONE.bad)} ${T("looks real", "看來是真的")}</span>` +
+      `<span>${SW.arrow()} ${T("expected → best guess", "季前預期 → 最佳估計")}</span>` +
+      `<span>${SW.raw()} ${T("this season so far", "本季至今")}</span>` +
+      `<span>${SW.avg()} ${T("league average", "聯盟平均")}</span></div>`;
   }
   // The answer first: which of the biggest surprises the best guess says are real (one hot, one cold).
   function ovHeadline(G, phase, big) {
@@ -1232,8 +1266,8 @@
     if (c) return T(`${G} games in: ${c.team}'s cold start looks real`, `開季 ${G} 場：${c.team} 的低迷開季看來是真的`);
     return T(`${G} games in: no start looks real yet`, `開季 ${G} 場：還沒有哪隊的開季表現看來是真的`);
   }
-  // Every team on one axis, one arrow each (ovArrow): from the expected value to the best guess, with
-  // its likely range and this season's value.  The method in one picture: each best guess sits between
+  // Every team on one axis, one mark each (rowMark): the likely range, a thin arrow from the expected
+  // value to the best guess, and this season's value.  The method in one picture: each best guess sits between
   // the expected value and this season's, closer to this season's as games pile up.
   function drawHero(st, all, big, early) {
     const box = $("ovHero");
@@ -1246,22 +1280,22 @@
     niceTicks(lo, hi, narrow ? 4 : 6).forEach(t => {
       g += `<line x1="${X(t)}" x2="${X(t)}" y1="${top - 4}" y2="${H - 4}" stroke="var(--line)"/>` +
            (X(t) + 12 > W - 64 ? "" :   // no tick label under the column header
-           `<text x="${X(t)}" y="${top - 9}" font-size="11.5" fill="var(--muted)" text-anchor="middle">${(signedStat(st) && t > 0 ? "+" : "") + t}</text>`);
+           `<text x="${X(t)}" y="${top - 9}" font-size="12" fill="var(--muted)" text-anchor="middle">${(signedStat(st) && t > 0 ? "+" : "") + t}</text>`);
     });
-    g += `<text x="${W - 2}" y="${top - 9}" font-size="11.5" fill="var(--muted)" text-anchor="end">${T("best guess", "最佳估計")}</text>`;
+    g += `<text x="${W - 2}" y="${top - 9}" font-size="12" fill="var(--muted)" text-anchor="end">${T("best guess", "最佳估計")}</text>`;
     rows.forEach((t, i) => {
       const y = top + i * rowH, cy = y + rowH / 2, f = v => fmt(v, st), c = flag.get(t.team);
       g += `<g class="row-hit" tabindex="0" role="button" data-team="${t.team}" aria-label="${t.team}: ${T(`expected ${f(t.exp)}, this season ${f(t.raw)}, best guess ${f(t.guess)}. Enter opens the team page.`, `季前預期 ${f(t.exp)}，本季 ${f(t.raw)}，最佳估計 ${f(t.guess)}。按 Enter 開啟球隊頁。`)}">` +
         `<rect class="bg" x="0" y="${y}" width="${W}" height="${rowH}" fill="${i % 2 ? "var(--stripe)" : "transparent"}"/>` +
-        `<text x="4" y="${cy + 4.5}" font-size="13.5" font-weight="600" style="font-family: var(--label)" fill="${c || "var(--fg)"}">${t.team}${c ? (t.hot ? " ▲" : " ▼") : ""}</text>` +
-        ovArrow(t, X, cy, c, narrow ? .85 : 1) +
-        `<text x="${W - 2}" y="${cy + 4}" font-size="12.5" fill="var(--fg)" text-anchor="end" style="font-variant-numeric: tabular-nums">${f(t.guess)}</text></g>`;
+        `<text x="4" y="${cy + 4.5}" font-size="14" font-weight="600" style="font-family: var(--label)" fill="${c || "var(--fg)"}">${t.team}${c ? (t.hot ? " ▲" : " ▼") : ""}</text>` +
+        rowMark(t, X, cy, c, narrow ? .85 : 1) +
+        `<text x="${W - 2}" y="${cy + 4}" font-size="13" fill="var(--fg)" text-anchor="end" style="font-variant-numeric: tabular-nums">${f(t.guess)}</text></g>`;
     });
     g += `<line x1="${X(st.league_mean)}" x2="${X(st.league_mean)}" y1="${top - 4}" y2="${H - 4}" stroke="var(--fg)" stroke-dasharray="3 3" pointer-events="none"/>`;
     box.className = "panel hero";
     box.innerHTML = `<h3>${T("Every team: expected, so far, and our best guess", "全部球隊：季前預期、本季至今，以及最佳估計")}</h3>` +
-      `<p class="hint">${T(`Point margin per 100 possessions, best first. Each arrow runs from what we expected to our best guess, which moves toward this season's value as games pile up. ▲▼ and a coloured arrow mark a start that looks real. Click a team for its page.`,
-                           `每 100 回合淨勝分，由高到低。每個箭頭從季前預期指向最佳估計；比賽越多，最佳估計越靠近本季表現。▲▼ 和有顏色的箭頭標出看來是真的開季表現。點球隊開啟球隊頁。`)}</p>` + ovLegend() +
+      `<p class="hint">${T(`Point margin per 100 possessions, best first. The band shows where each team's true level probably is. A coloured band (▲▼) means that the start looks real. Click a team to open its page.`,
+                           `每 100 回合淨勝分，由高到低。色帶是每隊真實水準最可能的範圍。色帶有顏色（▲▼）表示開季表現看來是真的。點球隊可開啟球隊頁。`)}</p>` + ovLegend() +
       `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${T("Expected, this season and best guess for every team", "每隊的季前預期、本季與最佳估計")}">${g}</svg>` +
       `<div class="status" id="heroStatus" aria-live="polite"></div>`;
     // readout under the chart: the numbers behind the marks of the hovered (or tapped) team, all of
@@ -1304,15 +1338,23 @@
     $("ovHead").textContent = ovHeadline(G, phase, big);
     ovNow = { st, G, all, big };
     $("ovLede").textContent = phase === "late"
-      ? T("By mid-season most of a team's numbers are real, but some luck remains. We still weigh this season's results against what we expected before it.",
-          "到了季中，球隊數據大多已是真實水準，但仍有些運氣成分。我們仍把本季表現和季前預期放在一起衡量。")
-      : T("Early numbers are part skill, part luck. We start from what we expected before the season and move toward this season's results as games pile up.",
-          "開季數據有實力也有運氣。我們從季前預期出發，隨著比賽累積，逐步往本季表現靠攏。");
+      ? T("By mid-season, most of a team's results are skill. Some luck remains, so the best guess still uses the pre-season expectation.",
+          "到了季中，球隊的數據大多是實力，但還有一些運氣，所以最佳估計仍會參考季前預期。")
+      : T("Early results are part skill and part luck. The best guess starts at the pre-season expectation. It moves toward this season's results as teams play more games.",
+          "開季的數據有實力，也有運氣。最佳估計從季前預期出發；比賽越多，越靠近本季表現。");
+    // first visit only: one line that offers the tour; opening the tour or closing the line ends it
+    $("ovInvite").hidden = !!state.tourSeen;
+    if (!state.tourSeen) {
+      $("ovInvite").innerHTML = `<span>${T("New here?", "第一次來？")}</span><button type="button" class="go" id="ovTourGo">${T("Take the short tour with your team →", "用你的球隊走一次簡短導覽 →")}</button>` +
+        `<button type="button" class="x" id="ovTourNo" aria-label="${T("Dismiss", "關閉")}" title="${T("Dismiss", "關閉")}">×</button>`;
+      $("ovTourGo").addEventListener("click", () => { tourReset(); go("tour"); });
+      $("ovTourNo").addEventListener("click", () => { state.tourSeen = true; render(); });
+    }
     drawHero(st, all, big, phase === "early");
     // signal meter: reliability n/(n+k) at the typical number of games played
     $("ovMeterHead").textContent = T(`How much can ${G} games tell you?`, `${G} 場比賽能說明多少？`);
-    $("ovMeterHint").textContent = T(`The share of the gaps between teams' numbers that is skill rather than luck, at ${G} games. It grows as games pile up, faster for choices (how many threes) than for results (whether they go in).`,
-                                     `打了 ${G} 場時，球隊之間數據差距中屬於實力（而非運氣）的比例。比賽越多比例越高；「選擇」（投多少三分）比「結果」（投不投得進）快得多。`);
+    $("ovMeterHint").textContent = T(`After ${G} games, this part of the difference between teams is skill. A team's choices (how many threes it takes) become clear quickly. Results (how many go in) need many more games.`,
+                                     `打了 ${G} 場時，球隊之間的差距有這麼多是實力。球隊的選擇（投多少三分）很快就看得出來；結果（投不投得進）需要多很多場。`);
     $("ovMeters").innerHTML = OV_METER.map(([nm, en, zh]) => {
       const s = DATA.stats.find(x => x.name === nm); if (!s || s.k == null) return "";
       const pc = Math.round(100 * G / (G + s.k));
@@ -1321,14 +1363,13 @@
     // surprises: the largest gaps between the start and the pre-season expectation, in sampling-noise units
     let html = `<h3>${T("Biggest surprises", "最大驚奇")}</h3>`;
     if (phase === "early") {
-      html += `<p class="hint">${T(`Surprises are listed from game ${OV_MIN_G} on. Until then, almost any start is within normal luck.`, `從第 ${OV_MIN_G} 場起列出驚奇。在那之前，幾乎任何開季表現都還在正常運氣範圍內。`)}</p>`;
+      html += `<p class="hint">${T(`The list starts at game ${OV_MIN_G}. Before that, luck can explain almost any start.`, `第 ${OV_MIN_G} 場起才列出。在那之前，幾乎任何開季表現都可能只是運氣。`)}</p>`;
     } else {
       const hot = big.filter(t => t.hot).sort((a, b) => Math.abs(b.z) - Math.abs(a.z)).slice(0, 3);
       const cold = big.filter(t => !t.hot).sort((a, b) => Math.abs(b.z) - Math.abs(a.z)).slice(0, 3);
-      html += `<p class="hint">${T("Expected = last season, pulled toward the league average (less when the roster stayed together). Listed: the teams furthest from that so far, allowing for games played.",
-                                   "季前預期 = 上季表現往聯盟平均拉回（陣容越完整，拉回越少）。列出的是考慮已賽場數後，目前離預期最遠的球隊。")}</p>`;
+      html += `<p class="hint">${T("These teams are furthest from their pre-season expectation.", "這些球隊目前離季前預期最遠。")}</p>`;
       html += hot.length || cold.length ? `<div class="scards">${hot.concat(cold).map(t => ovCard(st, t)).join("")}</div>`
-        : `<p class="hint">${T("No team is more than normal luck away from its expectation yet.", "目前沒有球隊偏離預期超過正常運氣範圍。")}</p>`;
+        : `<p class="hint">${T("No team is far from its expectation yet.", "目前沒有球隊明顯偏離季前預期。")}</p>`;
     }
     $("ovSurprises").innerHTML = html;
     // your team
@@ -1343,8 +1384,8 @@
     $("ovCardBtn").addEventListener("click", () => { state.team = $("ovTeam").value; go("byteam"); });
     if (mine) $("ovShareTeam").addEventListener("click", () => openShare(mine.team));
     drawOvPlayers();
-    $("ovFoot").innerHTML = T(`Best guess: the Current form model with the Continuity prior; the likely range covers the true level about 68% of the time. "We believe X%" is how far the best guess has moved from the expectation toward this season's results. It is lower than the skill share above because last season is known too. The Lab shows every stat, model and prior. <a class="xl" href="${EXPLAINER}" target="_blank" rel="noopener">How it works</a>.`,
-                              `最佳估計：近況模型搭配陣容延續先驗；可能範圍約有 68% 的機率涵蓋真實水準。「相信 X%」是最佳估計從季前預期往本季表現移動了多少。它比上方的實力比例低，因為我們也知道上季的表現。「進階」有每項數據、模型與先驗。<a class="xl" href="${EXPLAINER}" target="_blank" rel="noopener">方法說明</a>。`);
+    $("ovFoot").innerHTML = T(`The best guess uses recent form and roster continuity. The true level is inside the likely range about 68% of the time. For the method, see ${HOWLINK}How it works</a>. For all stats and models, open the Lab.`,
+                              `最佳估計會考慮近況和陣容延續。真實水準約有 68% 的機率落在可能範圍內。方法請看${HOWLINK}方法說明</a>；每項數據和模型請看「進階」。`);
     setExplainerLinks();
   }
 
@@ -1407,12 +1448,12 @@
     return PROWS.filter(r => (state.pstat === "all" || r.s.name === state.pstat) && (state.pteam === "all" || r.team === state.pteam) && (!q || r.key.includes(q)));
   };
   function legendPlayers() {
-    const sw = inner => `<svg width="34" height="14" aria-hidden="true">${inner}</svg>`;
     $("legend4").innerHTML =
-      `<span>${sw('<line x1="17" y1="2" x2="17" y2="12" stroke="var(--last)" stroke-width="2"/>')} ${B("last season", "上季")}</span>` +
-      `<span>${sw('<circle cx="17" cy="7" r="4" fill="none" stroke="var(--raw)" stroke-width="2"/>')} ${B("this season so far", "本季至今")}</span>` +
-      `<span>${sw('<rect x="2" y="3" width="30" height="8" rx="2" fill="var(--accent)" opacity=".85"/><rect x="15" y="1" width="4" height="12" fill="var(--fg)"/>')} ${B("estimated level from here on, 68% range", "往後水準的估計，68% 區間")}</span>` +
-      `<span>${sw('<line x1="1" y1="7" x2="33" y2="7" stroke="var(--accent)" stroke-width="2" opacity=".45"/>')} ${B("95% range", "95% 區間")}</span>`;
+      `<span>${SW.band()} ${B("estimated level from here on, 68% range", "往後水準的估計，68% 區間")}</span>` +
+      `<span>${SW.wide()} ${B("95% range", "95% 區間")}</span>` +
+      `<span>${SW.band(TONE.hi)} ${B("change likely real (p ≥ 90%)", "變化應屬真實（p ≥ 90%）")}</span>` +
+      `<span>${SW.arrow()} ${B("last season → estimate", "上季 → 估計值")}</span>` +
+      `<span>${SW.raw()} ${B("this season so far", "本季至今")}</span>`;
   }
   function drawPlayers() {
     if (state.pstat !== "all" && !PD.stats.some(s => s.name === state.pstat)) state.pstat = "all";
@@ -1428,8 +1469,8 @@
     const nPlayers = new Set(scope.map(r => r.id)).size;
     $("pSummary").innerHTML = T(`<b>${real.length}</b> of ${scope.length.toLocaleString("en")} changes are likely real (p ≥ ${P_REAL * 100}%)`, `${scope.length.toLocaleString("en")} 項變化中有 <b>${real.length}</b> 項應屬真實（p ≥ ${P_REAL * 100}%）`) +
       sep + T(`${nPlayers} player${nPlayers === 1 ? "" : "s"}`, `${nPlayers} 名球員`) + sep + T(`${DATA.season} through ${PD.through} vs ${DATA.last}`, `${DATA.season} 至 ${PD.through}，對照 ${DATA.last}`);
-    $("pStatNote").innerHTML = one ? T(`<b>${one.name}</b>: ${(PSTAT_DEF[one.name] || [""])[0]} Half signal after <b>${one.k < 10 ? one.k.toFixed(1) : Math.round(one.k)} ${punit(one.unit, Math.round(one.k))}</b> (k); a player's true level carries over from one season to the next with correlation ${one.r.toFixed(2)}. The league as a whole moved ${fmtP(one.shift, one, true)} since last season, which is taken out of every Δ.`,
-      `<b>${one.name}</b>：${(PSTAT_DEF[one.name] || ["", ""])[1]}累積 <b>${one.k < 10 ? one.k.toFixed(1) : Math.round(one.k)} ${punit(one.unit)}</b> 後一半是訊號（k）；球員真實水準的跨季相關為 ${one.r.toFixed(2)}。全聯盟自上季整體變動 ${fmtP(one.shift, one, true)}，每個 Δ 都已扣除。`) : "";
+    $("pStatNote").innerHTML = one ? T(`<b>${one.name}</b>: ${(PSTAT_DEF[one.name] || [""])[0]} After <b>${one.k < 10 ? one.k.toFixed(1) : Math.round(one.k)} ${punit(one.unit, Math.round(one.k))}</b>, this stat is half skill and half luck. The league moved ${fmtP(one.shift, one, true)} from last season; each Δ excludes that.`,
+      `<b>${one.name}</b>：${(PSTAT_DEF[one.name] || ["", ""])[1]}累積 <b>${one.k < 10 ? one.k.toFixed(1) : Math.round(one.k)} ${punit(one.unit)}</b> 後，這項數據一半是實力、一半是運氣。全聯盟比上季變動 ${fmtP(one.shift, one, true)}，每個 Δ 都已扣除。`) : "";
     $("pStatNote").hidden = !one;
     const list = $("pList"); list.innerHTML = "";
     const more = $("pMore"); more.innerHTML = "";
@@ -1475,16 +1516,12 @@
     const X = v => 5 + (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo) * (W - 10);
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
     svg.appendChild(el("line", { x1: 5, x2: W - 5, y1: cy, y2: cy, stroke: "var(--line)", "stroke-width": 1 }));
-    svg.appendChild(el("line", { x1: X(r.est - 2 * r.sd), x2: X(r.est + 2 * r.sd), y1: cy, y2: cy, stroke: "var(--accent)", "stroke-width": 2, opacity: .45 }));
-    svg.appendChild(el("rect", { x: X(r.est - r.sd), y: cy - 5, width: Math.max(1, X(r.est + r.sd) - X(r.est - r.sd)), height: 10, rx: 2, fill: "var(--accent)", opacity: .85 }));
-    svg.appendChild(el("line", { x1: X(r.last), x2: X(r.last), y1: cy - 8, y2: cy + 8, stroke: "var(--last)", "stroke-width": 2 }));
-    svg.appendChild(el("circle", { cx: X(r.now), cy, r: 3.5, fill: "var(--surface)", stroke: "var(--raw)", "stroke-width": 2 }));
-    svg.appendChild(el("rect", { x: X(r.est) - 2, y: cy - 7, width: 4, height: 14, fill: "var(--fg)" }));
+    svg.insertAdjacentHTML("beforeend", rowMark({ exp: r.last, raw: r.now, guess: r.est, s: r.sd }, X, cy, TONE[pVerdict(r)[0]], 1, null, true));
   }
   function playersNote() {
-    const fs = PD.fit_seasons, span = `${fs[0] - 1}-${String(fs[0]).slice(2)}${T(" to ", " 至 ")}${fs[1] - 1}-${String(fs[1]).slice(2)}`;
-    $("pNote").innerHTML = T(`<b>How to read it.</b> Early in a season most jumps are noise: a hot or cold dozen games. For each player and stat the model weighs how many minutes or attempts stand behind each season, how much that stat usually really changes from one season to the next and within a season, and the player's age. <b>Estimate</b> is the level to expect from here on. <b>Δ</b> is the estimated real change since last season, with the league-wide shift removed, ± one SD. <b>p</b> is the probability that the change really has the direction shown: <b>clearly</b> = p ≥ 95%, <b>likely</b> = p ≥ 90%; below that it is too early to tell. A player is listed with enough playing time in both seasons. Click a name for all of that player's stats.<br><b>Does p hold up?</b> The model is fitted on ${span}. Judging 2024-25 after 12 team games, with only the data up to then: of the 94 calls with p from 90 to 95%, 90.4% had the right direction over the rest of the season; of the 57 calls at 95% or more, 96.5%; of the 1,150 calls from 50 to 60%, 53.4%.`,
-      `<b>怎麼讀。</b>球季初的大多數起伏只是雜訊：十幾場手感特別好或特別差。模型對每位球員的每項數據，衡量兩季各累積了多少分鐘或出手、這項數據通常在季與季之間和一季之內實際會變多少，以及球員年齡。<b>估計</b>是往後可以預期的水準。<b>Δ</b> 是自上季以來估計的真實變化（已扣除全聯盟的整體變動），± 一個標準差。<b>p</b> 是變化方向確實如所示的機率：<b>明顯</b> = p ≥ 95%，<b>可能</b> = p ≥ 90%；低於此則言之過早。球員須在兩季都有足夠的上場時間才會列出。點球員姓名可看他的所有數據。<br><b>p 可信嗎？</b>模型以 ${span} 球季擬合。只用當時已有的資料，在 2024-25 球季各隊打完 12 場時做判斷：p 在 90% 至 95% 的 94 次判斷中，90.4% 在該季剩餘賽程方向正確；p 在 95% 以上的 57 次中為 96.5%；p 在 50% 至 60% 的 1,150 次中為 53.4%。`);
+    $("pNote").innerHTML = T(`<b>How to read it.</b> Early in a season, most changes are noise. <b>Estimate</b> is the level to expect from now on. <b>Δ</b> is our estimate of the real change from last season. <b>p</b> is the probability that the direction of the change is correct: <b>clearly</b> = 95% or more, <b>likely</b> = 90% or more. A player must have sufficient playing time in the two seasons. Click a name to see all stats of that player. In a test on 2024-25 after 12 games, calls with p of 90% or more had the correct direction 93% of the time. For the model and the test, see ${HOWLINK}How it works</a>.`,
+      `<b>怎麼讀。</b>球季初的變化大多是雜訊。<b>估計</b>是往後可以預期的水準。<b>Δ</b> 是我們估計自上季以來的真實變化。<b>p</b> 是變化方向正確的機率：<b>明顯</b> = 95% 以上，<b>可能</b> = 90% 以上。球員在兩季都要有足夠的上場時間才會列出。點球員姓名可看他的所有數據。在 2024-25 球季打完 12 場時的檢驗中，p 在 90% 以上的判斷有 93% 方向正確。模型和檢驗請看${HOWLINK}方法說明</a>。`);
+    setExplainerLinks();
   }
   function drawOvPlayers() {
     const box = $("ovPlayers");
@@ -1493,8 +1530,8 @@
     for (const r of real) { if (!seen.has(r.id)) { seen.add(r.id); top.push(r); } if (top.length === 3) break; }
     const ex = top.map(r => T(`${r.player} (${r.s.name} ${fmtP(r.last, r.s)} → ${fmtP(r.now, r.s)})`, `${r.player}（${r.s.name} ${fmtP(r.last, r.s)} → ${fmtP(r.now, r.s)}）`)).join(T(", ", "、"));
     box.innerHTML = `<h3>${T("Players: which changes are real?", "球員：哪些變化是真的？")}</h3>` +
-      `<p class="hint">${T(`Of ${PROWS.length.toLocaleString("en")} player numbers that can be compared with last season, <b>${real.length}</b> have changed in a way that is at least 90% likely to be real${ex ? `. The surest: ${ex}` : ""}.`,
-        `可與上季比較的 ${PROWS.length.toLocaleString("en")} 項球員數據中，有 <b>${real.length}</b> 項的變化至少有 90% 的機率是真的${ex ? `。最確定的：${ex}` : ""}。`)}</p>` +
+      `<p class="hint">${T(`<b>${real.length}</b> of ${PROWS.length.toLocaleString("en")} player numbers show a change that is probably real (90% or more)${ex ? `. The most certain: ${ex}` : ""}.`,
+        `${PROWS.length.toLocaleString("en")} 項球員數據中，有 <b>${real.length}</b> 項的變化很可能是真的（機率 90% 以上）${ex ? `。最確定的：${ex}` : ""}。`)}</p>` +
       `<div class="row"><button type="button" class="btn" id="ovPlayersBtn">${T("Player changes →", "球員變化 →")}</button></div>`;
     $("ovPlayersBtn").addEventListener("click", () => { Object.assign(state, { pstat: "all", pteam: "all", pq: "", preal: true }); pLimit = P_PAGE; go("players"); });
   }
@@ -1503,6 +1540,150 @@
     $("pTeam").addEventListener("change", () => { state.pteam = $("pTeam").value; pLimit = P_PAGE; render(); });
     $("pQuery").addEventListener("input", () => { state.pq = $("pQuery").value; pLimit = P_PAGE; drawPlayers(); save(); syncAddr(); });
     $("pShow").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; state.preal = b.dataset.show === "real"; pLimit = P_PAGE; render(); });
+  }
+
+  // ---------- view: tour ----------
+  // Three steps with one team's point margin, in the Today terms (ovTeam).  1: the visitor guesses the
+  // true level from the expected value and this season's.  2: the model's answer, drawn with the Today
+  // marks, against that guess.  3: why, with a games slider: the weight on this season is n / (n + K),
+  // and k differs by stat.  Step 3 is the plain season-average shrinkage, so its value at today's games
+  // differs a little from the page's best guess (recent form, opponents), and says so.
+  // Reached from the header, from a first-visit line on Today and at #tour/TEAM.  The guess and the
+  // step are not saved; only that the tour was opened (state.tourSeen).
+  const TOUR_STEPS = 3, TOUR_MAX_G = 82;
+  let tour = { step: 1, team: null, guess: null, n: null };
+  const tourReset = () => { tour.step = 1; tour.team = null; };
+  function drawTour(moved) {
+    const st = DATA.stats.find(s => s.name === "Net Rtg") || DATA.stats[0], box = $("tourBox");
+    const all = st.rows.map(r => ovTeam(st, r)).filter(Boolean);
+    if (!all.length) { box.textContent = T("The tour needs this season's team data.", "導覽需要本季的球隊資料。"); return; }
+    const G = Math.round(median(st.rows.map(r => r.g).filter(g => g != null)));
+    const byZ = all.slice().sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
+    const t = all.find(x => x.team === state.team) || byZ[0];
+    state.team = t.team; state.tourSeen = true;
+    if (tour.team !== t.team) tour = { step: 1, team: t.team, guess: t.raw, n: Math.min(TOUR_MAX_G, t.g) };
+    const row = st.rows.find(r => r.team === t.team), w0 = row[OV_PRIOR + " w"];
+    const K = w0 > 0 && w0 < 1 ? t.g * (1 - w0) / w0 : st.k;   // games for a half-way best guess against this expectation
+    const f = v => fmt(v, st), dom = ovDomain(st), a = Math.floor(dom[0] * 10) / 10, b = Math.ceil(dom[1] * 10) / 10;
+    // the strip and the guess slider share one scale: the slider's thumb is 20px wide, so both keep 10px at each end
+    const W = Math.max(240, box.clientWidth - 32), X = v => 10 + (Math.min(b, Math.max(a, v)) - a) / (b - a) * (W - 20);
+    const anc = x => x < 72 ? "start" : x > W - 72 ? "end" : "middle";
+    const lab = (x, y, txt, fill = "var(--fg)") => `<text x="${x}" y="${y}" font-size="13" fill="${fill}" text-anchor="${anc(x)}">${txt}</text>`;
+    const lead = (x, y1, y2) => `<line x1="${x}" x2="${x}" y1="${y1}" y2="${y2}" stroke="var(--muted)" opacity=".6"/>`;
+    // m: the answer to draw { guess, s, col, word } or null (step 1); you: the visitor's guess or null
+    function strip(m, you) {
+      const cy = 50, H = m ? (you != null ? 122 : 100) : 86, x0 = X(t.exp), xs = X(t.raw);
+      let g = "";
+      niceTicks(a, b, W < 520 ? 4 : 7).forEach(v => {
+        g += `<line x1="${X(v)}" x2="${X(v)}" y1="${cy - 13}" y2="${H - 17}" stroke="var(--line)"/>` +
+             `<text x="${X(v)}" y="${H - 4}" font-size="12" fill="var(--muted)" text-anchor="middle">${(signedStat(st) && v > 0 ? "+" : "") + v}</text>`;
+      });
+      g += `<line x1="${X(st.league_mean)}" x2="${X(st.league_mean)}" y1="${cy - 13}" y2="${H - 17}" stroke="var(--fg)" stroke-dasharray="3 3"><title>${T("league average", "聯盟平均")}</title></line>`;
+      g += lab(xs, 13, `${T("this season", "本季至今")} ${f(t.raw)}`) + (Math.abs(xs - x0) >= 60 ? lead(xs, 17, cy - 8) : "") + lab(x0, 31, `${T("expected", "季前預期")} ${f(t.exp)}`);
+      if (m) {
+        const x1 = X(m.guess);
+        g += rowMark({ exp: t.exp, raw: t.raw, guess: m.guess, s: m.s }, X, cy, m.col, 1.5, {
+          range: T(`likely range (68%): ${f(m.guess - m.s)} to ${f(m.guess + m.s)}`, `可能範圍（68%）：${f(m.guess - m.s)} 到 ${f(m.guess + m.s)}`), exp: T(`expected before the season: ${f(t.exp)}`, `季前預期：${f(t.exp)}`),
+          raw: T(`this season so far: ${f(t.raw)}`, `本季至今：${f(t.raw)}`), guess: `${m.word}${T(": ", "：")}${f(m.guess)}` });
+        if (you != null) {
+          const xg = X(you);
+          g += `<polygon points="${xg},${cy + 11} ${xg - 5.5},${cy + 20} ${xg + 5.5},${cy + 20}" fill="var(--accent)"/>` + lab(xg, cy + 34, `${T("you", "你")} ${f(you)}`, "var(--accent)") +
+               (Math.abs(x1 - xg) >= 48 ? lead(x1, cy + 11, cy + 38) : "") + lab(x1, cy + 51, `${m.word} ${f(m.guess)}`);
+        } else g += lab(x1, cy + 27, `${m.word} ${f(m.guess)}`);
+      } else {
+        g += `<line x1="${x0}" x2="${xs}" y1="${cy}" y2="${cy}" stroke="var(--fg)" stroke-width="1.8" stroke-dasharray="2 4.5" opacity=".5"/>` +
+             `<line x1="${x0}" x2="${x0}" y1="${cy - 7.5}" y2="${cy + 7.5}" stroke="var(--fg)" stroke-width="2.4"/>` +
+             `<circle cx="${xs}" cy="${cy}" r="5.4" fill="var(--surface)" stroke="var(--fg)" stroke-width="2.2"/>` +
+             `<line id="tourGuide" x1="0" x2="0" y1="${cy - 13}" y2="${H - 17}" stroke="var(--accent)" stroke-width="1.5"/>`;
+      }
+      return `<svg class="strip" viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${t.team}: ${T(`expected ${f(t.exp)}, this season ${f(t.raw)}`, `季前預期 ${f(t.exp)}，本季 ${f(t.raw)}`)}${m ? T(`, ${m.word} ${f(m.guess)}`, `，${m.word} ${f(m.guess)}`) : ""}">${g}</svg>`;
+    }
+    const share = v => Math.abs(t.gap) >= 1 ? Math.round(100 * (v - t.exp) / t.gap) : null;   // % of the gap kept; null when there is hardly a gap
+    const picks = byZ.filter(x => Math.abs(x.z) >= 1).slice(0, 4).map(x => `<button type="button" data-team="${x.team}">${x.team}</button>`).join("");
+    const head = `<div class="thead"><span class="stepno">${T(`Tour · step ${tour.step} of ${TOUR_STEPS}`, `導覽 · 第 ${tour.step} 步，共 ${TOUR_STEPS} 步`)}</span>` +
+      `<select id="tourTeam" aria-label="${T("Team", "球隊")}">${DATA.teams.map(x => `<option${x === t.team ? " selected" : ""}>${x}</option>`).join("")}</select>` +
+      (picks ? `<span>${T("Biggest surprises:", "最大驚奇：")}</span>${picks}` : "") + `</div>`;
+    const btn = (id, en, zh, pri) => `<button type="button" class="btn${pri ? " pri" : ""}" id="${id}">${T(en, zh)}</button>`;
+    const back = btn("tourBack", "← Back", "← 上一步");
+    let body;
+    if (tour.step === 1) {
+      body = `<h2 tabindex="-1">${T(`${t.team}: how much of it is real?`, `${t.team}：有多少是真的？`)}</h2>` +
+        `<p>${T(`Pre-season expectation for ${t.team}: <b>${f(t.exp)}</b> points per 100 possessions. After <b>${t.g} games</b>: <b>${f(t.raw)}</b>. Where is the true level of this team? Move the marker to your guess.`,
+                 `${t.team} 的季前預期：每 100 回合淨勝分 <b>${f(t.exp)}</b>。打了 <b>${t.g} 場</b>後：<b>${f(t.raw)}</b>。這支球隊的真實水準在哪裡？把圓點拖到你的猜測。`)}</p>` +
+        `<div>${strip(null)}<input type="range" id="tourGuess" min="${a}" max="${b}" step="0.1" value="${tour.guess}" aria-label="${T("Your guess of the true level", "你猜的真實水準")}"></div>` +
+        `<p class="read" id="tourRead" aria-live="polite"></p><div class="row">${btn("tourNext", "Show the model's answer →", "看模型的答案 →", true)}</div>`;
+    } else if (tour.step === 2) {
+      const c = ovParts(st, t, ovKind(t, G)), you = tour.guess, pc = share(t.guess), pcYou = share(you), sg = Math.sign(t.gap) || 1;
+      const real = c.chipC && c.chipC[0] !== "neutral";
+      const keep = pc == null ? "" : t.share > 1 ? T(" Recent games are more extreme than the season average, so the best guess is beyond this season's value.", "近期比賽比本季平均更極端，所以最佳估計超過了本季的數值。")
+        : T(` The model believes <b>${pc}%</b> of the difference. You believed <b>${pcYou}%</b>.`, `模型相信 <b>${pc}%</b> 的差距；你相信了 <b>${pcYou}%</b>。`);
+      const vs = Math.abs(you - t.guess) <= t.s ? T("Your guess is inside the likely range. You and the model agree.", "你的猜測在可能範圍內，你和模型的看法一致。")
+        : sg * (you - t.guess) > 0 ? T("Your guess is outside the likely range. You believe this season's results more than the model does.", "你的猜測在可能範圍外：你比模型更相信本季的表現。")
+        : T("Your guess is outside the likely range. You believe this season's results less than the model does.", "你的猜測在可能範圍外：你比模型更不相信本季的表現。");
+      body = `<h2 tabindex="-1">${T(`The model's answer: ${f(t.guess)}`, `模型的答案：${f(t.guess)}`)}</h2>` +
+        `<div>${strip({ guess: t.guess, s: t.s, col: real ? (t.hot ? "var(--good)" : "var(--bad)") : null, word: T("best guess", "最佳估計") }, you)}</div>` +
+        `<p>${T(`Best guess: <b>${f(t.guess)}</b>. Likely range: ${f(t.guess - t.s)} to ${f(t.guess + t.s)}.`, `最佳估計：<b>${f(t.guess)}</b>。可能範圍：${f(t.guess - t.s)} 到 ${f(t.guess + t.s)}。`)}${keep}</p>` +
+        `<p>${vs}</p><p><b>${c.label}</b>${c.chip ? " " + c.chip : ""}</p>` +
+        `<p class="hint">${T("The Today page uses this mark for each team. Band: the likely range. Coloured band: the start looks real. Arrow: from the expectation to the best guess. Circle: this season.",
+                              "「今日」頁用這個標記畫每一隊。色帶：可能範圍。有顏色的色帶：開季表現看來是真的。箭頭：從季前預期指向最佳估計。圓圈：本季至今。")}</p>` +
+        `<div class="row">${back}${btn("tourNext", "Why not all of it? →", "為什麼不全信？→", true)}</div>`;
+    } else {
+      const nk = Math.round(K);
+      body = `<h2 tabindex="-1">${T("Why not all of it?", "為什麼不全信？")}</h2>` +
+        `<p>${T(`A team's results are its true level plus luck. More games remove more of the luck. Thus the best guess moves from the expectation toward this season's value as the team plays. For ${t.team}, the best guess is halfway after about <b>${nk} games</b>. This number is k.`,
+                 `球隊的數據是真實水準加上運氣。比賽越多，運氣的影響越小，所以最佳估計會從季前預期往本季的數值移動。${t.team} 打到約 <b>${nk} 場</b>時，最佳估計剛好在兩者中間。這個場數就是 k。`)}</p>` +
+        `<div class="games"><label for="tourN">${T("Games played:", "已賽場數：")} <b id="tourNv"></b></label><input type="range" id="tourN" min="1" max="${TOUR_MAX_G}" step="1" value="${tour.n}"></div>` +
+        `<div id="tourPlot"></div><p class="read" id="tourRead" aria-live="polite"></p><p class="hint" id="tourNote"></p>` +
+        `<h3>${T("Each stat has its own k", "每項數據有自己的 k")}</h3>` +
+        `<p class="hint" id="tourMeterHint"></p><div class="meters" id="tourMeters"></div>` +
+        `<p class="hint">${T(`These k compare a team with the league average. Against a team's own expectation, k is larger (about ${nk} for ${t.team}). For the method, see ${HOWLINK}How it works</a>.`,
+                              `這些 k 是拿球隊和聯盟平均比。和球隊自己的季前預期比，k 會比較大（${t.team} 約 ${nk}）。方法請看${HOWLINK}方法說明</a>。`)}</p>` +
+        `<div class="row">${back}${btn("tourToday", `See all ${NTEAMS} teams →`, `看全部 ${NTEAMS} 隊 →`, true)}${btn("tourTeamPage", `${t.team}: every stat →`, `${t.team}：全部數據 →`)}${btn("tourAgain", "Try another team", "換一隊再試")}</div>`;
+    }
+    box.innerHTML = head + body; setExplainerLinks();
+    const step = d => { tour.step = Math.min(TOUR_STEPS, Math.max(1, tour.step + d)); drawTour(true); };
+    $("tourTeam").addEventListener("change", ev => { state.team = ev.target.value; render(); });
+    box.querySelectorAll(".thead button").forEach(x => x.addEventListener("click", () => { state.team = x.dataset.team; render(); }));
+    if ($("tourNext")) $("tourNext").addEventListener("click", () => step(1));
+    if ($("tourBack")) $("tourBack").addEventListener("click", () => step(-1));
+    if (tour.step === 1) {
+      const paint = () => {
+        const v = tour.guess, pc = share(v), x = X(v);
+        $("tourGuide").setAttribute("x1", x); $("tourGuide").setAttribute("x2", x);
+        $("tourRead").innerHTML = T(`Your guess: <b>${f(v)}</b>.`, `你的猜測：<b>${f(v)}</b>。`) + (pc == null ? ""
+          : pc > 100 ? T(" This is beyond this season's value.", "比本季的數值還要遠。") : pc < 0 ? T(" This is on the other side of the expectation.", "在季前預期的另一側。")
+          : T(` You believe <b>${pc}%</b> of the difference.`, `你相信 <b>${pc}%</b> 的差距。`));
+      };
+      $("tourGuess").addEventListener("input", ev => { tour.guess = +ev.target.value; paint(); });
+      tour.guess = +$("tourGuess").value;   // the slider's step may round the starting value
+      paint();
+    } else if (tour.step === 3) {
+      const sig2 = row.raw_sd * row.raw_sd * t.g;   // one game's sampling variance, from this season's
+      const paint = () => {
+        const n = tour.n, w = n / (n + K), guess = t.exp + w * t.gap, sd_ = Math.sqrt(sig2 / (n + K));
+        const real = n >= OV_MIN_G && Math.abs(t.gap) / Math.sqrt(sig2 / n) >= 1 && w * Math.abs(t.gap) / sd_ >= 1;   // the Today test, at n games
+        $("tourNv").textContent = n;
+        $("tourPlot").innerHTML = strip({ guess, s: sd_, col: real ? (t.hot ? "var(--good)" : "var(--bad)") : null, word: T("best guess", "最佳估計") }, null);
+        $("tourRead").innerHTML = T(`If ${t.team} stays at ${f(t.raw)} for <b>${n} game${n === 1 ? "" : "s"}</b>: the best guess is <b>${f(guess)}</b> (likely ${f(guess - sd_)} to ${f(guess + sd_)}). This season has <b>${Math.round(100 * w)}%</b> of the weight. ${real ? "It looks real." : "It is too early to tell."}`,
+                                    `如果 ${t.team} 維持 ${f(t.raw)} 打了 <b>${n} 場</b>：最佳估計是 <b>${f(guess)}</b>（可能介於 ${f(guess - sd_)} 到 ${f(guess + sd_)}），本季佔 <b>${Math.round(100 * w)}%</b> 的權重。${real ? "看來是真的。" : "還言之過早。"}`);
+        const simple = t.exp + t.g / (t.g + K) * t.gap;
+        $("tourNote").textContent = f(simple) === f(t.guess) ? "" : T(`This slider uses a simple model. At ${t.g} games it gives ${f(simple)}. The site's best guess (${f(t.guess)}) also uses opponent strength and recent form.`,
+          `這個滑桿用的是簡化的模型，在 ${t.g} 場時是 ${f(simple)}。網站的最佳估計（${f(t.guess)}）還考慮了對手強度和近況。`);
+        $("tourMeterHint").innerHTML = T(`k is small for a team's choices (how many threes it takes). k is large for results (how many go in). After <b>${n} game${n === 1 ? "" : "s"}</b>, this part of the difference between teams is skill:`,
+                                         `球隊的選擇（投多少三分）k 很小；結果（投不投得進）k 很大。打了 <b>${n} 場</b>時，球隊之間的差距有這麼多是實力：`);
+        $("tourMeters").innerHTML = OV_METER.map(([nm, en, zh]) => {
+          const s_ = DATA.stats.find(x => x.name === nm); if (!s_ || s_.k == null) return "";
+          const pc = Math.round(100 * n / (n + s_.k));
+          return `<div class="meter"><span>${T(en, zh)}</span><div class="bar" role="img" aria-label="${pc}%"><i style="width:${pc}%"></i></div><span class="pc"><b>${pc}%</b> ${T("skill", "實力")} · k ${s_.k < 10 ? s_.k.toFixed(1) : Math.round(s_.k)}</span></div>`;
+        }).join("");
+      };
+      $("tourN").addEventListener("input", ev => { tour.n = +ev.target.value; paint(); });
+      paint();
+      $("tourToday").addEventListener("click", () => go("overview"));
+      $("tourTeamPage").addEventListener("click", () => go("byteam"));
+      $("tourAgain").addEventListener("click", () => { tour.step = 1; drawTour(true); $("tourTeam").focus(); });
+    }
+    if (moved) { box.querySelector("h2").focus({ preventScroll: true }); if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: "start" }); }
   }
 
   // ---------- share image ----------
@@ -1548,28 +1729,28 @@
     text(SITE, pad, H - 18, `600 14px ${fam.label}`, col.fg);
     text(T("Data: Basketball-Reference.com", "資料：Basketball-Reference.com"), W - pad, H - 18, `400 11.5px ${fam.body}`, col.muted, "right");
   }
-  // one team's marks, as on the page (ovArrow): likely range, dotted rest, start tick, arrow, this season
+  // one team's marks, as on the page (rowMark): likely range, dotted rest, start tick, thin arrow, this season
   function shareMarks(P, t, X, cy, k, tone) {
-    const { c, col, rrect, line } = P, ink = tone || col.muted, x0 = X(t.exp), x1 = X(t.guess), xs = X(t.raw), d = x1 - x0, sg = Math.sign(d) || 1;
-    const xr = X(t.guess - t.s), wr = Math.max(1, X(t.guess + t.s) - xr), hl = 7 * k, hw = 4.5 * k;
-    c.globalAlpha = .2; rrect(xr, cy - 6 * k, wr, 12 * k, 2 * k); c.fillStyle = ink; c.fill(); c.globalAlpha = 1;
+    const { c, col, rrect, line } = P, x0 = X(t.exp), x1 = X(t.guess), xs = X(t.raw), d = x1 - x0, sg = Math.sign(d) || 1;
+    const xr = X(t.guess - t.s), wr = Math.max(1, X(t.guess + t.s) - xr), hl = 6.5 * k, hw = 4 * k;
+    c.globalAlpha = tone ? BAND_OP[1] : BAND_OP[0]; rrect(xr, cy - 6.5 * k, wr, 13 * k, 2.5 * k); c.fillStyle = tone || col.muted; c.fill(); c.globalAlpha = 1;
     const from = (xs - x1) * sg > 6 * k ? x1 : (xs - x0) * sg < -6 * k ? x0 : null;
-    if (from != null) { c.globalAlpha = .55; line(from, cy, xs, cy, col.fg, 1.2 * k, [1.5 * k, 3 * k]); c.globalAlpha = 1; }
-    if (Math.abs(d) < 1.5) { c.beginPath(); c.arc(x1, cy, 3.2 * k, 0, 2 * Math.PI); c.fillStyle = ink; c.fill(); }
+    if (from != null) { c.globalAlpha = .5; line(from, cy, xs, cy, col.fg, 1.2 * k, [1.5 * k, 3 * k]); c.globalAlpha = 1; }
+    if (Math.abs(d) < 1.5) { c.beginPath(); c.arc(x1, cy, 3 * k, 0, 2 * Math.PI); c.fillStyle = col.fg; c.fill(); }
     else {
-      if (Math.abs(d) > hl) { line(x0, cy, x1 - sg * (hl - 1), cy, ink, 2.6 * k); line(x0, cy - 5 * k, x0, cy + 5 * k, col.fg, 1.6 * k); }
-      c.beginPath(); c.moveTo(x1, cy); c.lineTo(x1 - sg * hl, cy - hw); c.lineTo(x1 - sg * hl, cy + hw); c.closePath(); c.fillStyle = ink; c.fill();
+      if (Math.abs(d) > hl) { c.globalAlpha = .5; line(x0, cy, x1 - sg * (hl - 1), cy, col.fg, 1.4 * k); c.globalAlpha = 1; line(x0, cy - 5 * k, x0, cy + 5 * k, col.fg, 1.6 * k); }
+      c.beginPath(); c.moveTo(x1, cy); c.lineTo(x1 - sg * hl, cy - hw); c.lineTo(x1 - sg * hl, cy + hw); c.closePath(); c.fillStyle = col.fg; c.fill();
     }
     c.beginPath(); c.arc(xs, cy, 3.6 * k, 0, 2 * Math.PI); c.fillStyle = col.surface; c.strokeStyle = col.fg; c.lineWidth = 1.5 * k; c.fill(); c.stroke();
   }
   // legend swatches, the same shapes as shareMarks; each draws itself centred on (x + 8, y)
   const SHARE_KEY = [
     [(P, x, y) => P.line(x + 8, y - 6, x + 8, y + 6, P.col.fg, 1.6), "expected before the season", "季前預期"],
-    [(P, x, y) => { P.c.globalAlpha = .55; P.line(x, y, x + 8, y, P.col.fg, 1.2, [1.5, 3]); P.c.globalAlpha = 1;
+    [(P, x, y) => { P.c.globalAlpha = .5; P.line(x, y, x + 8, y, P.col.fg, 1.2, [1.5, 3]); P.c.globalAlpha = 1;
                     P.c.beginPath(); P.c.arc(x + 12, y, 3.6, 0, 2 * Math.PI); P.c.fillStyle = P.col.surface; P.c.strokeStyle = P.col.fg; P.c.lineWidth = 1.5; P.c.fill(); P.c.stroke(); }, "this season so far", "本季至今"],
-    [(P, x, y) => { P.line(x, y, x + 10, y, P.col.muted, 2.6);
-                    P.c.beginPath(); P.c.moveTo(x + 16, y); P.c.lineTo(x + 9, y - 4.5); P.c.lineTo(x + 9, y + 4.5); P.c.closePath(); P.c.fillStyle = P.col.muted; P.c.fill(); }, "best guess", "最佳估計"],
-    [(P, x, y) => { P.c.globalAlpha = .25; P.rrect(x, y - 6, 16, 12, 2); P.c.fillStyle = P.col.muted; P.c.fill(); P.c.globalAlpha = 1; }, "likely range (68%)", "可能範圍（68%）"],
+    [(P, x, y) => { P.c.globalAlpha = .5; P.line(x, y, x + 10, y, P.col.fg, 1.4); P.c.globalAlpha = 1;
+                    P.c.beginPath(); P.c.moveTo(x + 16, y); P.c.lineTo(x + 9.5, y - 4); P.c.lineTo(x + 9.5, y + 4); P.c.closePath(); P.c.fillStyle = P.col.fg; P.c.fill(); }, "best guess", "最佳估計"],
+    [(P, x, y) => { P.c.globalAlpha = BAND_OP[0]; P.rrect(x, y - 6.5, 16, 13, 2.5); P.c.fillStyle = P.col.muted; P.c.fill(); P.c.globalAlpha = 1; }, "likely range (68%)", "可能範圍（68%）"],
     [(P, x, y) => P.line(x + 8, y - 7, x + 8, y + 7, P.col.fg, 1, [2, 2]), "league average", "聯盟平均"],
   ];
   function shareLeague() {
@@ -1578,7 +1759,7 @@
     let y = pad + 56;
     wrap($("ovHead").textContent, `700 30px ${fam.display}`, W - 2 * pad).slice(0, 3).forEach(l => { text(l, pad, y, `700 30px ${fam.display}`, col.fg); y += 32; });
     y -= 12;
-    wrap(T("Point margin per 100 possessions, best first. ▲▼ and a coloured arrow: a start that looks real.", "每 100 回合淨勝分，由高到低。▲▼ 和有顏色的箭頭：看來是真的開季表現。"), `400 12.5px ${fam.body}`, W - 2 * pad)
+    wrap(T("Point margin per 100 possessions, best first. ▲▼ and a coloured band: a start that looks real.", "每 100 回合淨勝分，由高到低。▲▼ 和有顏色的色帶：看來是真的開季表現。"), `400 12.5px ${fam.body}`, W - 2 * pad)
       .slice(0, 2).forEach(l => { text(l, pad, y, `400 12.5px ${fam.body}`, col.muted); y += 17; });
     y += 3;
     let x = pad; const kf = `400 11.5px ${fam.body}`;
@@ -1687,17 +1868,17 @@
   $("shareDlg").addEventListener("click", ev => { if (ev.target === ev.currentTarget) ev.currentTarget.close(); });   // a click on the backdrop
 
   // ---------- routing ----------
-  const VIEWS = ["overview", "bystat", "funnel", "byteam", "table"].concat(PD ? ["players"] : []);
+  const VIEWS = ["overview", "bystat", "funnel", "byteam", "table", "tour"].concat(PD ? ["players"] : []);
   const LAB = ["bystat", "funnel", "table"];
   // address bar names; the old names (#overview, #byteam) still work
-  const HASH = { overview: "today", byteam: "teams", bystat: "bystat", funnel: "funnel", table: "table", players: "players" };
+  const HASH = { overview: "today", byteam: "teams", bystat: "bystat", funnel: "funnel", table: "table", players: "players", tour: "tour" };
   const fromHash = h => h === "today" ? "overview" : h === "teams" ? "byteam" : h === "lab" ? (LAB.includes(state.lab) ? state.lab : "bystat") : h;
   // Deep links: the address can name what the view shows, after a slash.  #teams/MIN is a team's page,
-  // #players/MIN the players of a team, #players/<name> a name search, #bystat/Net%20Rtg (also funnel,
+  // #tour/MIN the tour with that team, #players/MIN the players of a team, #players/<name> a name search, #bystat/Net%20Rtg (also funnel,
   // table) a stat.  addr() writes the address for the current state; fromAddr() reads one into the state.
   const addr = () => {
     const v = state.view;
-    const a = v === "byteam" ? state.team : v === "players" ? (state.pteam !== "all" ? state.pteam : (state.pq || "").trim()) : LAB.includes(v) ? S().name : "";
+    const a = v === "byteam" || v === "tour" ? state.team : v === "players" ? (state.pteam !== "all" ? state.pteam : (state.pq || "").trim()) : LAB.includes(v) ? S().name : "";
     return HASH[v] + (a ? "/" + encodeURIComponent(a) : "");
   };
   function fromAddr(h) {
@@ -1707,7 +1888,7 @@
     state.view = v;
     if (!a) return true;
     const team = DATA.teams.includes(a.toUpperCase()) ? a.toUpperCase() : null;
-    if (v === "byteam") { if (team) state.team = team; }
+    if (v === "byteam" || v === "tour") { if (team) state.team = team; }
     else if (v === "players") { if (team) { state.pteam = team; state.pq = ""; } else { state.pteam = "all"; state.pq = a; } }
     else if (LAB.includes(v)) { const si = DATA.stats.findIndex(s => s.name.toLowerCase() === a.toLowerCase()); if (si >= 0 && si !== state.stat) { state.stat = si; state.sortKey = null; } }
     return true;
@@ -1723,8 +1904,8 @@
     m.style.setProperty("--sel-label", ZH() ? '" · 目前選擇"' : '" · selected"');
     setExplainerLinks();
     document.querySelectorAll("#langSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === state.lang ? "true" : "false"));
-    $("autosort").title = T("On: teams re-rank whenever the model, prior or stat changes. Off: the order is frozen, so you can watch each range move.",
-                            "開：切換模型、先驗或數據時重新排名。關：固定順序，方便觀察每個區間如何移動。");
+    $("autosort").title = T("On: the order changes with the model, prior or stat. Off: the order stays, so you can see each range move.",
+                            "開：切換模型、先驗或數據時重新排序。關：順序不變，方便看每個區間怎麼移動。");
     const fb = document.querySelector('#modelSeg button[data-model="full"]');
     if (fb) fb.title = DATA.has_full ? "" : T("needs player minutes for this season", "需要本季球員上場時間");
     const lab = { stat: ["About this stat", "關於這項數據"], model: ["About the models", "關於模型"], prior: ["About the priors", "關於先驗"] };
@@ -1755,7 +1936,7 @@
     document.querySelectorAll("#modelSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.model === state.model ? "true" : "false"));
     if (!lab) { closePop(); reservedW = -1; } else { reserveSummary(); summary(); refreshPop(); }   // a hidden summary measures 0: measure again when it shows
     legend("legend"); legend("legend2"); legendFunnel();
-    if (state.view === "players") { playersNote(); drawPlayers(); } else if (state.view === "overview") drawOverview(); else if (state.view === "bystat") drawForest(); else if (state.view === "funnel") drawFunnel(); else if (state.view === "byteam") drawTeam(); else drawTable();
+    if (state.view === "players") { playersNote(); drawPlayers(); } else if (state.view === "overview") drawOverview(); else if (state.view === "bystat") drawForest(); else if (state.view === "funnel") drawFunnel(); else if (state.view === "byteam") drawTeam(); else if (state.view === "tour") drawTour(); else drawTable();
     save(); syncAddr();
   }
   function go(view, keepScroll) { state.view = view; if (location.hash !== "#" + HASH[view]) location.hash = HASH[view]; render(); if (!keepScroll) window.scrollTo({ top: 0 }); }
@@ -1763,9 +1944,11 @@
     const v0 = state.view, a0 = addr();
     if (!fromAddr(location.hash.slice(1) || "today")) return;   // Back to the bare address: that entry showed Today
     if (addr() === a0) return syncAddr();   // same place under a shorter name (#teams, #lab): write it out in full
+    if (state.view === "tour" && v0 !== "tour") tourReset();   // the tour starts at its first step
     pLimit = P_PAGE; render(); if (state.view !== v0) window.scrollTo({ top: 0 });
   });
   fromAddr(location.hash.slice(1));
+  if (state.view === "tour" && !/^#tour/.test(location.hash)) state.view = "overview";   // a saved tour does not reopen by itself
   $("labNav").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) go(b.dataset.lab, true); });
   $("setBtn").addEventListener("click", () => { state.labOpen = !state.labOpen; render(); });
   $("allPriors").addEventListener("change", () => { state.allPriors = $("allPriors").checked; render(); });
@@ -1777,7 +1960,7 @@
   // ← / → step through stats (By stat, Funnel, Table) or teams (By team) unless a form control has the focus
   document.addEventListener("keydown", ev => {
     if (ev.altKey || ev.ctrlKey || ev.metaKey || !["ArrowLeft", "ArrowRight"].includes(ev.key)) return;
-    if (state.view === "overview" || state.view === "players" || (ev.target.closest && ev.target.closest("select, input, textarea"))) return;
+    if (state.view === "overview" || state.view === "players" || state.view === "tour" || (ev.target.closest && ev.target.closest("select, input, textarea"))) return;
     const d = ev.key === "ArrowLeft" ? -1 : 1;
     if (state.view === "byteam") stepTeam(d); else stepStat(d);
   });

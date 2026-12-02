@@ -169,6 +169,7 @@
     <li><a href="#prior"><span lang="en">Priors</span><span lang="zh-Hant">先驗</span></a></li>
     <li><a href="#models"><span lang="en">Three models</span><span lang="zh-Hant">三種模型</span></a></li>
     <li><a href="#quarters"><span lang="en">Quarters</span><span lang="zh-Hant">分節</span></a></li>
+    <li><a href="#players"><span lang="en">Players</span><span lang="zh-Hant">球員</span></a></li>
     <li><a href="#reading"><span lang="en">Marks and labels</span><span lang="zh-Hant">符號與標籤</span></a></li>
   </ol>
   <a class="back home" href="index.html"><span lang="en">← Rankings</span><span lang="zh-Hant">← 排名</span></a>
@@ -424,6 +425,9 @@
   </table></div>
   <p class="small" lang="en">Crediting missing talent at the usual rate barely changes predictions; knowing who will actually miss the rest of the season would cut the error by 3–5%, which is what injury reports would add (not used yet). Assuming a fully healthy rest of season predicts clearly worse, so Full strength is a what-if, not a forecast. Def Rtg is left out: defensive BPM is too weak a signal for even perfect absence data to help.</p>
   <p class="small" lang="zh-Hant">以一般缺陣率補回戰力，幾乎不改變預測；若能知道剩餘賽季實際誰會缺陣，誤差可降 3–5%，這正是傷病報告能帶來的（尚未使用）。假設剩餘賽季完全健康，預測明顯變差，所以完整戰力是一種假設情境，不是預測。Def Rtg 不納入：防守 BPM 的訊號太弱，即使有完美的缺陣資料也幫不上忙。</p>
+  <h3><span lang="en">Opponents</span><span lang="zh-Hant">對手強度</span></h3>
+  <p lang="en">For Net Rtg and Pace, each game is compared with the opponent's own estimated level. A result against a strong team counts for more, and a fast game against a fast team says less. The raw value has no such adjustment. In back-tests on 2016–2025 this lowered the squared error by 1 to 2% for Net Rtg and by 3 to 6% for Pace. A home/away term did not help.</p>
+  <p lang="zh-Hant">Net Rtg 和 Pace 的每場比賽，都會和對手自己的估計水準比較：對強隊的戰績更有份量，對上快節奏球隊打出的快節奏則比較不能說明自己。原始值沒有這項調整。2016–2025 的回測中，這讓 Net Rtg 的平方誤差降低 1 到 2%，Pace 降低 3 到 6%。主客場修正則沒有幫助。</p>
 </section>
 
 <!-- ============================================================ 6. quarters -->
@@ -449,27 +453,49 @@
   <p class="small" lang="zh-Hant">若各節彼此獨立，單節雜訊 SD 應為 14.5/2 = 7.25；實際是 7.9–8.5，表示同一場比賽中各節分差呈負相關（領先時會控制節奏）。</p>
 </section>
 
-<!-- ============================================================ 7. reading the rank page -->
+<!-- ============================================================ 7. players -->
+<section id="players">
+  <div class="eyebrow"><span lang="en">Players</span><span lang="zh-Hant">球員</span></div>
+  <h2><span lang="en">Which player changes are real</span><span lang="zh-Hant">哪些球員的變化是真的</span></h2>
+  <p class="short" lang="en"><b>In short.</b> Early in a season, most changes from last season are noise. The Players view gives each change a probability that its direction is correct.</p>
+  <p class="short" lang="zh-Hant"><b>簡單說：</b>球季初，和上季相比的變化大多是雜訊。「球員」頁為每項變化算出方向正確的機率。</p>
+  <p lang="en">For each player and stat, the model weighs three things: how many minutes or attempts are behind each season, how much that stat usually changes from one season to the next and during a season, and the player's age. The estimate is the level to expect from now on. Δ is the estimated real change from last season, with the league-wide shift removed, ± one SD. p is the probability that the change has the direction shown. The labels are <b>clearly</b> (p ≥ 95%), <b>likely</b> (p ≥ 90%) and <b>too early to tell</b>. A player is listed only with sufficient playing time in the two seasons.</p>
+  <p lang="zh-Hant">模型對每位球員的每項數據衡量三件事：兩季各累積了多少分鐘或出手、這項數據通常在季與季之間和一季之內會變多少，以及球員的年齡。估計值是往後可以預期的水準。Δ 是估計自上季以來的真實變化（已扣除全聯盟的整體變動），± 一個標準差。p 是變化方向確實如所示的機率。標籤分為<b>明顯</b>（p ≥ 95%）、<b>可能</b>（p ≥ 90%）和<b>言之過早</b>。球員在兩季都要有足夠的上場時間才會列出。</p>
+  <p lang="en"><b>Does p hold up?</b> The model is fitted on 2022-23 to 2024-25. The test used 2024-25 after 12 team games, with only the data up to that day. Of the 94 calls with p from 90 to 95%, 90.4% had the correct direction over the rest of the season. Of the 57 calls at 95% or more, 96.5% did. Of the 1,150 calls from 50 to 60%, 53.4% did.</p>
+  <p lang="zh-Hant"><b>p 可信嗎？</b>模型以 2022-23 至 2024-25 球季擬合。檢驗用 2024-25 球季各隊打完 12 場的時間點，只用當時已有的資料。p 在 90% 至 95% 的 94 次判斷中，90.4% 在該季剩餘賽程方向正確；95% 以上的 57 次中為 96.5%；50% 至 60% 的 1,150 次中為 53.4%。</p>
+</section>
+
+<!-- ============================================================ 8. reading the rank page -->
 <section id="reading">
   <div class="eyebrow"><span lang="en">Reading the rankings page</span><span lang="zh-Hant">如何讀排名頁</span></div>
   <h2><span lang="en">What each mark and column means</span><span lang="zh-Hant">每個符號與欄位的意思</span></h2>
   <dl class="kv" lang="en">
-    <dt>bar / line</dt><dd>68% / 95% range of the team's true level under the chosen model and prior; the tick inside is the estimate</dd>
+    <dt>band / thin line</dt><dd>68% / 95% range of the true level under the chosen model and prior. The band is grey when it still includes the reference (the league average; on Today, the pre-season expectation). It has a colour when it does not: green for better, red for worse, teal for a style stat or a player's change</dd>
+    <dt>arrow</dt><dd>from last season's value to the estimate. On Today and in the tour: from the pre-season expectation to the best guess</dd>
     <dt>circle</dt><dd>this season's raw value, from season totals (e.g. total points ÷ total possessions), not an average of game values</dd>
+    <dt>Today: expected</dt><dd>the centre of the Continuity prior: last season's level, moved toward the league average, less for a team that kept its roster</dd>
+    <dt>Today: best guess</dt><dd>the Current form model with the Continuity prior. “We believe X%” is how far the best guess has moved from the expectation toward this season's value. It is lower than the skill share n/(n+k), because the expectation already uses last season</dd>
+    <dt>Today: surprise, looks real</dt><dd>a surprise is a team at least one sampling SD from its expectation (listed from game 5). It <b>looks real</b> when (best guess − expectation) ÷ SD of the best guess is 1 or more: 1 is “likely real”, 2 is “clearly real”</dd>
+    <dt>tour slider</dt><dd>season-average shrinkage: weight n/(n+K) on this season, with the team's own K and no opponent term. Thus it differs a little from the best guess</dd>
     <dt>dashed line</dt><dd>this season's league average under the same model</dd>
     <dt>labels</dt><dd><b>clearly</b> better / worse: the 95% range excludes the league average; <b>likely</b>: the 68% range does; <b>can't tell yet</b>: the data cannot yet separate the team from average. Style stats say high / low instead</dd>
-    <dt>funnel bands</dt><dd>where an exactly average team's raw value would fall 95% / 99.8% of the time from game-to-game noise alone</dd>
+    <dt>funnel bands</dt><dd>where an exactly average team's raw value would fall 95% / 99.8% of the time from game-to-game noise alone. The bands narrow as 1/√n. The funnel uses no prior</dd>
     <dt>x-axis</dt><dd>fixed per stat across models and priors, so a range that moves when you switch really moved</dd>
     <dt>Δ vs lg</dt><dd>raw minus last season's value, with the league-wide shift taken out</dd>
     <dt>z</dt><dd>Δ divided by the sampling noise of both values; |z| &gt; 2 is unlikely to be luck alone, but says nothing about the cause</dd>
     <dt>k</dt><dd>the stat's games-for-half-signal; small k means this season's games quickly outweigh the prior</dd>
   </dl>
   <dl class="kv" lang="zh-Hant">
-    <dt>長條／細線</dt><dd>所選模型與先驗下，球隊真實水準的 68%／95% 區間；中間的刻線是估計值</dd>
+    <dt>色帶／細線</dt><dd>所選模型與先驗下，真實水準的 68%／95% 區間。色帶仍包含參考值（聯盟平均；「今日」頁是季前預期）時是灰色；不包含時才有顏色：綠色較好、紅色較差，風格數據和球員變化用青色</dd>
+    <dt>箭頭</dt><dd>從上季數值指向估計值。「今日」頁和導覽則是從季前預期指向最佳估計</dd>
     <dt>圓圈</dt><dd>本季原始值，由本季總數計算（例如總得分 ÷ 總回合數），不是每場數值的平均</dd>
+    <dt>今日：季前預期</dt><dd>陣容延續先驗的中心：上季的水準往聯盟平均拉回，陣容留下越多，拉回越少</dd>
+    <dt>今日：最佳估計</dt><dd>近況模型搭配陣容延續先驗。「相信 X%」是最佳估計從季前預期往本季數值移動了多少。它比實力比例 n/(n+k) 低，因為季前預期已經用了上季的資訊</dd>
+    <dt>今日：驚奇、看來是真的</dt><dd>驚奇是離季前預期至少一個抽樣標準差的球隊（第 5 場起列出）。（最佳估計 − 季前預期）÷ 最佳估計的標準差達到 1 就是<b>看來是真的</b>：1 是「可能是真的」，2 是「明顯是真的」</dd>
+    <dt>導覽的滑桿</dt><dd>季平均的收縮：本季權重 n/(n+K)，用球隊自己的 K，不含對手修正，所以和最佳估計略有出入</dd>
     <dt>虛線</dt><dd>同一模型下的本季聯盟平均</dd>
     <dt>標籤</dt><dd><b>明顯</b>較好／較差：95% 區間不含聯盟平均；<b>可能</b>：68% 區間不含；<b>還看不出</b>：目前資料還無法把這隊和平均分開。風格數據則顯示偏高／偏低</dd>
-    <dt>漏斗帶</dt><dd>一支剛好平均的球隊，單靠逐場雜訊，其原始值有 95%／99.8% 的機率落在帶內</dd>
+    <dt>漏斗帶</dt><dd>一支剛好平均的球隊，單靠逐場雜訊，其原始值有 95%／99.8% 的機率落在帶內。帶寬隨 1/√n 收窄。漏斗圖不使用先驗</dd>
     <dt>x 軸</dt><dd>每項數據在不同模型與先驗之間固定，所以切換時區間移動就是真的移動</dd>
     <dt>Δ 相對聯盟</dt><dd>本季原始值減上季數值，並扣除全聯盟的整體變動</dd>
     <dt>z</dt><dd>Δ 除以兩個數值的抽樣雜訊；|z| &gt; 2 不太可能只是運氣，但無法說明原因</dd>
