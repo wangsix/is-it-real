@@ -145,6 +145,11 @@ Players view.  Checked on 2025-26 as of games 10, 20 and
 direction the card said (the continuity fit includes that season, so this is not a clean
 back-test).
 
+The charts in `explainer.html` are drawn by its script in real pixels: the viewBox is as wide as
+the figure (720 at most), so a 12px label is 12px on a phone too.  Each chart has a narrow layout
+below its own width limit (`chartW`, `narrow`), and all of them are drawn again when the width or
+the language changes (`drawCharts`).
+
 Done: **Tour** (`#tour/TEAM`), three steps with one team's Net Rtg, for a first visit.  It is a
 view without a tab: the header links to it, and Today offers it in one line until it has been
 opened or dismissed (`tourSeen` in the saved state).  Step 1 gives the expected value and this
