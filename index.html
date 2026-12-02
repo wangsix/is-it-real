@@ -23,8 +23,7 @@
   /* Colour roles: every chart draws its marks in ink on a band.  The band is grey, or coloured when the
      range excludes the arrow's start: green for a change toward better, red toward worse.  Where
      neither direction is better (style stats, a player's usage): green for higher, red for lower, and the
-     label says higher / lower with ↑ ↓ in place of ▲ ▼.  Opp. 3PAr is the exception (NO_DIR): blue
-     (--nd) for both directions, because green for "opponents shoot more threes" would read as good.  Selected controls use ink (--ui-sel); better / worse also carry a
+     label says higher / lower with ↑ ↓ in place of ▲ ▼.  Selected controls use ink (--ui-sel); better / worse also carry a
      shape (triangle, ▲▼), not only green / red. */
   :root {
     --bg: #f5f2eb;
@@ -36,7 +35,6 @@
     --line-strong: #cfc6b5;   /* control borders */
     --accent: #0e6b6b;        /* links and buttons */
     --accent-soft: #cfe5e2;
-    --nd: #2f5fc4; --nd-soft: #dde6f8;   /* in a chart: a likely difference that is shown with no direction (NO_DIR) */
     --good: #17663a;
     --good-soft: #dcefe1;
     --bad: #a8322a;
@@ -53,14 +51,14 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #121518; --surface: #1a1e22; --stripe: #1f2428; --fg: #ece8df; --muted: #aaa398; --line: #2c3237; --line-strong: #3d454b;
-      --accent: #62c4be; --accent-soft: #24403f; --nd: #7fb2ff; --nd-soft: #25324a;
+      --accent: #62c4be; --accent-soft: #24403f;
       --good: #6fcf8e; --good-soft: #1b3324; --bad: #f08a7e; --bad-soft: #3d221f; --neutral-soft: #272c30;
       --ui-sel: #ece8df; --ui-sel-fg: #121518; --sel-row: #3a3320; color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
     --bg: #121518; --surface: #1a1e22; --stripe: #1f2428; --fg: #ece8df; --muted: #aaa398; --line: #2c3237; --line-strong: #3d454b;
-    --accent: #62c4be; --accent-soft: #24403f; --nd: #7fb2ff; --nd-soft: #25324a;
+    --accent: #62c4be; --accent-soft: #24403f;
     --good: #6fcf8e; --good-soft: #1b3324; --bad: #f08a7e; --bad-soft: #3d221f; --neutral-soft: #272c30;
     --ui-sel: #ece8df; --ui-sel-fg: #121518; --sel-row: #3a3320; color-scheme: dark;
   }
@@ -187,7 +185,6 @@
   .chip.hi { background: var(--good-soft); color: var(--good); }   /* higher / lower where neither is better: the colours of better / worse, */
   .chip.lo { background: var(--bad-soft); color: var(--bad); }     /* but an arrow on the label, not a triangle */
   .chip.hi::before { content: "↑ "; } .chip.lo::before { content: "↓ "; }
-  .chip.nd { background: var(--nd-soft); color: var(--fg); }
   /* In the header of the label column: every label a row can show, stacked and hidden.  The column
      is as wide as the widest of them, so the strips keep their width for any team and either choice
      of "Compare with". */
@@ -565,11 +562,6 @@
   const sd = (r, nm = state.prior) => r[nm + sfx(CUR || S()) + " sd"];
   const halfLife = q => { if (!q) return Infinity; const P = (q + Math.sqrt(q * q + 4 * q)) / 2, K = P / (P + 1); return Math.log(.5) / Math.log(1 - K); };
   const better = st => st.lower_is_better ? -1 : 1;     // +1: higher is better
-  // Style stats that get one colour (--nd) for high and low, not green / red.  Opp. 3PAr: a high value
-  // is not a team's choice of style, and over 2015-16 to 2024-25 it has no clear link with Def Rtg
-  // (r = +0.05 across 300 team-seasons), so it is not "worse" either.
-  const NO_DIR = new Set(["Opp. 3PAr"]);
-  const nodir = st => NO_DIR.has(st.name);
   function sortedRows(st, nm = state.prior) {
     const prev = CUR; CUR = st;
     const out = sortedRows_(st, nm); CUR = prev; return out;
@@ -606,7 +598,7 @@
     const level = a >= 2 ? V_LEVEL[0] : a >= 1 ? V_LEVEL[1] : null, W = V_WORD[last ? "last" : "avg"];
     if (!level) return mk("neutral", ...W.none);
     const good = z * better(st) > 0, w = st.style ? (z > 0 ? W.hi : W.lo) : good ? W.good : W.bad;
-    return mk(st.style ? (nodir(st) ? "nd" : z > 0 ? "hi" : "lo") : good ? "good" : "bad", `${level[0]} ${w[0]}`, level[1] + w[1]);
+    return mk(st.style ? (z > 0 ? "hi" : "lo") : good ? "good" : "bad", `${level[0]} ${w[0]}`, level[1] + w[1]);
   }
   // Every label that verdict can give, en and zh, for the sizer of the team page's label column.
   const allReads = () => Object.values(V_WORD).flatMap(W => [...W.none, ...V_LEVEL.flatMap(l => [W.good, W.bad, W.hi, W.lo].flatMap(w => [`${l[0]} ${w[0]}`, l[1] + w[1]]))]);
@@ -619,9 +611,7 @@
       `<span>${SW.band()} ${B("68% range of true level", "真實水準 68% 區間")}</span>` +
       (state.band2 ? `<span>${SW.wide()} ${B("95% range", "95% 區間")}</span>` : "") +
       (style ? "" : `<span>${SW.band(TONE.good)}${SW.band(TONE.bad)} ${pick(["likely better / worse than average", "很可能優於／差於平均"], ["likely better / worse than last season", "很可能比上季好／差"])}</span>`) +
-      (both || (style && !nodir(S())) ? `<span>${SW.band(TONE.hi)}${SW.band(TONE.lo)} ${pick(["likely high / low (style stat)", "很可能偏高／偏低（風格數據）"], both ? ["likely higher / lower (style stat)", "很可能升高／降低（風格數據）"] : ["likely higher / lower than last season", "很可能比上季高／低"])}</span>` : "") +
-      (both ? `<span>${SW.band(TONE.nd)} ${pick(["Opp. 3PAr: likely high / low", "Opp. 3PAr：很可能偏高／偏低"], ["Opp. 3PAr: likely higher / lower", "Opp. 3PAr：很可能升高／降低"])}</span>`
-            : style && nodir(S()) ? `<span>${SW.band(TONE.nd)} ${pick(["likely high / low: neither is better", "很可能偏高／偏低：沒有好壞之分"], ["likely higher / lower: neither is better", "很可能升高／降低：沒有好壞之分"])}</span>` : "") +
+      (style || both ? `<span>${SW.band(TONE.hi)}${SW.band(TONE.lo)} ${pick(["likely high / low (style stat)", "很可能偏高／偏低（風格數據）"], both ? ["likely higher / lower (style stat)", "很可能升高／降低（風格數據）"] : ["likely higher / lower than last season", "很可能比上季高／低"])}</span>` : "") +
       `<span>${SW.arrow()} ${pick(["league average → estimate", "聯盟平均 → 估計值"], ["last season → estimate", "上季 → 估計值"])}</span>` +
       `<span>${SW.raw()} ${B("this season raw", "本季原始值")}</span>` +
       `<span>${SW.avg()} ${B("league avg, same model", "聯盟平均（同模型）")}</span>`;
@@ -810,7 +800,7 @@
   // too short for a shaft keeps its arrowhead, so the direction stays; no move, or no reference
   // (t.exp == null), is a dot.  `titles` adds hover text to the marks.
   const BAND_OP = [.3, .5];   // opacity of the band: grey, and coloured
-  const TONE = { good: "var(--good)", bad: "var(--bad)", hi: "var(--good)", lo: "var(--bad)", nd: "var(--nd)" };   // by chip class; "neutral" has none
+  const TONE = { good: "var(--good)", bad: "var(--bad)", hi: "var(--good)", lo: "var(--bad)" };   // by chip class; "neutral" has none
   // Last season's value as a reference: moved by the league-wide change, so that it keeps its gap from
   // the league average (the dashed line).  Without that, a league-wide shift would show as a change of
   // every team.
@@ -980,7 +970,7 @@
     svg.appendChild(gBands);
     // points: inside the 95% band hollow, outside filled (green / red: better / worse, or higher / lower for a style stat);
     // better / worse are also triangles (▲ / ▼) so they do not depend on telling green from red
-    const color = r => { const z = zOf(r); if (Math.abs(z) <= Z95) return null; return nodir(st) ? "var(--nd)" : (st.style ? z : z * better(st)) > 0 ? "var(--good)" : "var(--bad)"; };
+    const color = r => { const z = zOf(r); if (Math.abs(z) <= Z95) return null; return (st.style ? z : z * better(st)) > 0 ? "var(--good)" : "var(--bad)"; };
     const order = rows.slice().sort((a, b) => Math.abs(zOf(a)) - Math.abs(zOf(b)));  // outliers drawn last, on top
     const labels = [];
     order.forEach(r => {
@@ -1040,8 +1030,7 @@
       `<span>${band(FUNNEL_OP[0])} ${B("99.8% noise band", "99.8% 雜訊帶")}</span>` +
       `<span>${SW.box('<line x1="1" y1="7" x2="25" y2="7" stroke="var(--fg)" stroke-dasharray="3 3"/>')} ${B("league avg this season", "本季聯盟平均")}</span>` +
       `<span>${SW.box('<circle cx="13" cy="7" r="4.5" fill="var(--surface)" stroke="var(--muted)" stroke-width="1.5"/>')} ${B("inside 95% band", "在 95% 帶內")}</span>` +
-      (nodir(S()) ? `<span>${SW.box('<circle cx="13" cy="7" r="4.5" fill="var(--nd)"/>')} ${B("outside the 95% band", "在 95% 帶外")}</span>`
-       : S().style ? `<span>${SW.box('<circle cx="7" cy="7" r="4.5" fill="var(--good)"/><circle cx="19" cy="7" r="4.5" fill="var(--bad)"/>')} ${B("outside: high / low", "帶外：偏高／偏低")}</span>`
+      (S().style ? `<span>${SW.box('<circle cx="7" cy="7" r="4.5" fill="var(--good)"/><circle cx="19" cy="7" r="4.5" fill="var(--bad)"/>')} ${B("outside: high / low", "帶外：偏高／偏低")}</span>`
                  : `<span>${SW.box('<path d="M7,1.5 L12.5,11 L1.5,11 Z" fill="var(--good)"/><path d="M19,12.5 L24.5,3 L13.5,3 Z" fill="var(--bad)"/>')} ${B("outside: better / worse", "帶外：較好／較差")}</span>`);
   }
 
