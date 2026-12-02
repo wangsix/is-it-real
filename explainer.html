@@ -471,14 +471,14 @@
   <h2><span lang="en">What each mark and column means</span><span lang="zh-Hant">每個符號與欄位的意思</span></h2>
   <dl class="kv" lang="en">
     <dt>band / thin line</dt><dd>68% / 95% range of the true level under the chosen model and prior. The band is grey when it still includes the arrow's start. It has a colour when it does not: green for a change toward better, red toward worse, teal where neither direction is better. That is the 68% rule, and it does not include the noise in last season's own value. The Players view uses p ≥ 90% for the colour</dd>
-    <dt>arrow</dt><dd>from last season's value to the estimate. On the Lab and Teams charts, last season's value moves with the league-wide change, so it keeps its distance from the league average. On Today and in the tour: from the pre-season expectation to the best guess</dd>
+    <dt>arrow</dt><dd>from a reference value to the estimate. On the Lab's By stat chart and the team page, “Compare with” selects the reference: the league average, or last season's value. Last season's value moves with the league-wide change, so it keeps its distance from the league average. On the Players view the reference is last season's value. On Today and in the tour, it is the pre-season expectation</dd>
     <dt>circle</dt><dd>this season's raw value, from season totals (e.g. total points ÷ total possessions), not an average of game values</dd>
     <dt>Today: expected</dt><dd>the centre of the Continuity prior: last season's level, moved toward the league average, less for a team that kept its roster</dd>
     <dt>Today: best guess</dt><dd>the Current form model with the Continuity prior. “We believe X%” is how far the best guess has moved from the expectation toward this season's value. It is lower than the skill share n/(n+k), because the expectation already uses last season</dd>
     <dt>Today: surprise, looks real</dt><dd>a surprise is a team at least one sampling SD from its expectation (listed from game 5). It <b>looks real</b> when (best guess − expectation) ÷ SD of the best guess is 1 or more: 1 is “likely real”, 2 is “clearly real”</dd>
     <dt>tour slider</dt><dd>season-average shrinkage: weight n/(n+K) on this season, with the team's own K and no opponent term. Thus it differs a little from the best guess</dd>
     <dt>dashed line</dt><dd>this season's league average under the same model</dd>
-    <dt>labels</dt><dd><b>Clearly</b> better / worse: the 95% range excludes the league average. <b>Likely</b>: the 68% range excludes it. <b>Can't tell yet</b>: the data cannot separate the team from average. Style stats say high / low</dd>
+    <dt>labels</dt><dd><b>Clearly</b> better / worse: the 95% range excludes the league average. <b>Likely</b>: the 68% range excludes it. <b>Can't tell yet</b>: the data cannot separate the team from average. Style stats say high / low. With “Last season” selected, the same rule applies to last season's value, and the labels say improved / declined (style stats: higher / lower) or <b>no clear change</b></dd>
     <dt>funnel bands</dt><dd>where an exactly average team's raw value would fall 95% / 99.8% of the time from game-to-game noise alone. The bands narrow as 1/√n. The funnel uses no prior</dd>
     <dt>x-axis</dt><dd>the same for each stat with all models and priors. Thus, when you change the model or the prior, a range that moves has really moved</dd>
     <dt>Δ vs lg</dt><dd>raw minus last season's value, with the league-wide shift taken out</dd>
@@ -487,14 +487,14 @@
   </dl>
   <dl class="kv" lang="zh-Hant">
     <dt>色帶／細線</dt><dd>所選模型與先驗下，真實水準的 68%／95% 區間。色帶仍包含箭頭的起點時是灰色；不包含時才有顏色：往好的方向是綠色，往差的方向是紅色，沒有好壞之分的用青色。這是 68% 的標準，而且沒有計入上季數值本身的雜訊。「球員」頁的顏色則以 p ≥ 90% 為準</dd>
-    <dt>箭頭</dt><dd>從上季數值指向估計值。在「進階」和「球隊」的圖上，上季數值會隨全聯盟的整體變動平移，所以它和聯盟平均的距離不變。「今日」頁和導覽則是從季前預期指向最佳估計</dd>
+    <dt>箭頭</dt><dd>從參考值指向估計值。在「進階」的「依數據」圖和球隊頁，由「比較對象」選擇參考值：聯盟平均，或上季數值。上季數值會隨全聯盟的整體變動平移，所以它和聯盟平均的距離不變。「球員」頁的參考值是上季數值；「今日」頁和導覽則是季前預期</dd>
     <dt>圓圈</dt><dd>本季原始值，由本季總數計算（例如總得分 ÷ 總回合數），不是每場數值的平均</dd>
     <dt>今日：季前預期</dt><dd>陣容延續先驗的中心：上季的水準往聯盟平均拉回，陣容留下越多，拉回越少</dd>
     <dt>今日：最佳估計</dt><dd>近況模型搭配陣容延續先驗。「相信 X%」是最佳估計從季前預期往本季數值移動了多少。它比實力比例 n/(n+k) 低，因為季前預期已經用了上季的資訊</dd>
     <dt>今日：驚奇、看來是真的</dt><dd>驚奇是離季前預期至少一個抽樣標準差的球隊（第 5 場起列出）。（最佳估計 − 季前預期）÷ 最佳估計的標準差達到 1 就是<b>看來是真的</b>：1 是「可能是真的」，2 是「明顯是真的」</dd>
     <dt>導覽的滑桿</dt><dd>季平均的收縮：本季權重 n/(n+K)，用球隊自己的 K，不含對手修正，所以和最佳估計略有出入</dd>
     <dt>虛線</dt><dd>同一模型下的本季聯盟平均</dd>
-    <dt>標籤</dt><dd><b>明顯</b>較好／較差：95% 區間不含聯盟平均；<b>可能</b>：68% 區間不含；<b>還看不出</b>：目前資料還無法把這隊和平均分開。風格數據則顯示偏高／偏低</dd>
+    <dt>標籤</dt><dd><b>明顯</b>較好／較差：95% 區間不含聯盟平均；<b>可能</b>：68% 區間不含；<b>還看不出</b>：目前資料還無法把這隊和平均分開。風格數據則顯示偏高／偏低。選「上季」時，同一套標準改用上季數值，標籤是進步／退步（風格數據：升高／降低）或<b>變化不明顯</b></dd>
     <dt>漏斗帶</dt><dd>一支剛好平均的球隊，單靠逐場雜訊，其原始值有 95%／99.8% 的機率落在帶內。帶寬隨 1/√n 收窄。漏斗圖不使用先驗</dd>
     <dt>x 軸</dt><dd>每項數據在不同模型與先驗之間固定，所以切換時區間移動就是真的移動</dd>
     <dt>Δ 相對聯盟</dt><dd>本季原始值減上季數值，並扣除全聯盟的整體變動</dd>

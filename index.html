@@ -377,6 +377,7 @@
   </div>
   <div class="controls" id="controls">
     <div class="ctl" id="statCtl"><span><span class="bi"><span lang="en">Stat</span><span lang="zh-Hant">數據</span></span></span><button type="button" class="info" data-pop="stat" aria-label="About this stat" aria-expanded="false" aria-controls="pop">i</button><button type="button" class="step" data-step="-1" aria-label="Previous stat">‹</button><select id="stat" aria-label="Stat"></select><button type="button" class="step" data-step="1" aria-label="Next stat">›</button></div>
+    <div class="ctl" id="cmpCtl"><span><span class="bi"><span lang="en">Compare with</span><span lang="zh-Hant">比較對象</span></span></span><div class="seg cmpseg" role="group" aria-label="Compare with"><button type="button" data-cmp="avg"><span class="bi"><span lang="en">League average</span><span lang="zh-Hant">聯盟平均</span></span></button><button type="button" data-cmp="last"><span class="bi"><span lang="en">Last season</span><span lang="zh-Hant">上季</span></span></button></div></div>
     <button type="button" class="setbtn" id="setBtn" aria-expanded="false" aria-controls="labSettings"></button>
     <div class="settings" id="labSettings" hidden>
       <div class="ctl" id="modelCtl"><span><span class="bi"><span lang="en">Model</span><span lang="zh-Hant">模型</span></span></span><button type="button" class="info" data-pop="model" aria-label="About the models" aria-expanded="false" aria-controls="pop">i</button><div class="seg" id="modelSeg" role="group" aria-label="Model"></div></div>
@@ -415,10 +416,11 @@
     <div class="panel" id="teamPanel">
       <div class="card-head"><h2 id="teamName"></h2><span class="sub" id="teamSub"></span></div>
       <p class="tstory" id="teamStory"></p>
+      <div class="ctl" style="margin-bottom:8px"><span><span class="bi"><span lang="en">Compare with</span><span lang="zh-Hant">比較對象</span></span></span><div class="seg cmpseg" role="group" aria-label="Compare with"><button type="button" data-cmp="avg"><span class="bi"><span lang="en">League average</span><span lang="zh-Hant">聯盟平均</span></span></button><button type="button" data-cmp="last"><span class="bi"><span lang="en">Last season</span><span lang="zh-Hant">上季</span></span></button></div></div>
       <div class="legend" id="legend2"></div>
       <div class="tc" id="teamCard"></div>
       <div id="tstatus" class="status" aria-live="polite"></div>
-      <p class="note bi blk" style="margin-top:8px"><span lang="en">A coloured band shows a likely change from last season. The label compares the team with the league average: <b>clearly</b> and <b>likely</b> show how sure we are that the team is different from it. <b>Can't tell yet</b>: the team has not played enough games. Style stats (Pace, 3PAr, FTR, AST%, Opp. 3PAr) say high or low, not better or worse. Click a stat to open it in the Lab.</span><span lang="zh-Hant">色帶有顏色，表示和上季相比很可能有變化。標籤則是和聯盟平均比較：<b>明顯</b>和<b>可能</b>表示我們多確定這隊和平均不同。<b>還看不出</b>：比賽場數還不夠。風格數據（Pace、3PAr、FTR、AST%、Opp. 3PAr）只分偏高或偏低，不分好壞。點數據名稱可在「進階」開啟。</span></p>
+      <p class="note bi blk" style="margin-top:8px"><span lang="en">The arrow, the band colour and the label use your choice of “Compare with”: the league average or last season. <b>Clearly</b> and <b>likely</b> show how sure we are of the difference. <b>Can't tell yet</b> and <b>no clear change</b>: the team has not played enough games. Style stats (Pace, 3PAr, FTR, AST%, Opp. 3PAr) say high or low, not better or worse. Click a stat to open it in the Lab.</span><span lang="zh-Hant">箭頭、色帶顏色和標籤都依你選的「比較對象」：聯盟平均或上季。<b>明顯</b>和<b>可能</b>表示我們多確定有差別。<b>還看不出</b>和<b>變化不明顯</b>：比賽場數還不夠。風格數據（Pace、3PAr、FTR、AST%、Opp. 3PAr）只分偏高或偏低，不分好壞。點數據名稱可在「進階」開啟。</span></p>
     </div>
   </section>
 
@@ -481,6 +483,7 @@
   if (!MODELS.some(m => m[0] === state.model) || (state.model === "full" && !DATA.has_full)) state.model = "form";
   if (state.lang !== "zh" && state.lang !== "en") state.lang = defaultLang;
   if (!["auto", "light", "dark"].includes(state.theme)) state.theme = "auto";
+  if (state.cmp !== "last") state.cmp = "avg";   // what By stat and the team page compare with: league average or last season
   // ---------- theme ----------
   // "auto" keeps whatever the host page set on <html data-theme> (or the OS setting when unset);
   // "light"/"dark" pin it. The colour tokens in :root already cover all three cases.
@@ -567,27 +570,32 @@
   }
   // League average under the shown model: at full strength the whole league moves up by its average missing talent.
   const baseline = st => (state.model === "full" && hasFull(st) && st.league_mean_full != null) ? st.league_mean_full : st.league_mean;
-  function verdict(st, r) {
-    const m = baseline(st), e = est(r), s = sd(r);
+  // The read of one row: how far the estimate is from a reference, in SDs of the estimate (1: likely,
+  // 2: clearly).  The reference is the league average ("avg") or last season's value ("last", see lastRef).
+  // The class also gives the band its colour (TONE).
+  function verdict(st, r, vs = "avg") {
+    const last = vs === "last", m = cmpRef(st, r, vs), e = est(r), s = sd(r);
     const mk = (cls, en, zh) => ({ cls, en, zh, txt: T(en, zh) });
-    if (e == null || s == null) return mk("neutral", "—", "—");
+    if (e == null || s == null || m == null) return mk("neutral", "—", "—");
     const z = (e - m) / s, a = Math.abs(z);
     const level = a >= 2 ? ["clearly", "明顯"] : a >= 1 ? ["likely", "可能"] : null;
-    if (!level) return mk("neutral", "can't tell yet", "還看不出");
-    if (st.style) return mk("hi", `${level[0]} ${z > 0 ? "high" : "low"}`, `${level[1]}${z > 0 ? "偏高" : "偏低"}`);
+    if (!level) return last ? mk("neutral", "no clear change", "變化不明顯") : mk("neutral", "can't tell yet", "還看不出");
+    if (st.style) return last ? mk("hi", `${level[0]} ${z > 0 ? "higher" : "lower"}`, `${level[1]}${z > 0 ? "升高" : "降低"}`)
+                              : mk("hi", `${level[0]} ${z > 0 ? "high" : "low"}`, `${level[1]}${z > 0 ? "偏高" : "偏低"}`);
     const good = z * better(st) > 0;
-    return mk(good ? "good" : "bad", `${level[0]} ${good ? "better" : "worse"}`, `${level[1]}${good ? "較好" : "較差"}`);
+    return last ? mk(good ? "good" : "bad", `${level[0]} ${good ? "improved" : "declined"}`, `${level[1]}${good ? "進步" : "退步"}`)
+                : mk(good ? "good" : "bad", `${level[0]} ${good ? "better" : "worse"}`, `${level[1]}${good ? "較好" : "較差"}`);
   }
 
   // Lab (By stat) and Teams.  By stat shows one stat, so one kind of colour; the team page mixes both kinds.
   function legend(target) {
-    const style = target === "legend" && S().style, both = target === "legend2";
+    const style = target === "legend" && S().style, both = target === "legend2", last = state.cmp === "last";
     $(target).innerHTML =
       `<span>${SW.band()} ${B("68% range of true level", "真實水準 68% 區間")}</span>` +
       (state.band2 ? `<span>${SW.wide()} ${B("95% range", "95% 區間")}</span>` : "") +
-      (style ? "" : `<span>${SW.band(TONE.good)}${SW.band(TONE.bad)} ${B("likely better / worse than last season", "很可能比上季好／差")}</span>`) +
-      (style || both ? `<span>${SW.band(TONE.hi)} ${B("likely higher / lower than last season (style stat)", "很可能比上季高／低（風格數據）")}</span>` : "") +
-      `<span>${SW.arrow()} ${B("last season → estimate", "上季 → 估計值")}</span>` +
+      (style ? "" : `<span>${SW.band(TONE.good)}${SW.band(TONE.bad)} ${last ? B("likely better / worse than last season", "很可能比上季好／差") : B("likely better / worse than average", "很可能優於／差於平均")}</span>`) +
+      (style || both ? `<span>${SW.band(TONE.hi)} ${last ? B("likely higher / lower than last season (style stat)", "很可能比上季高／低（風格數據）") : B("likely high / low (style stat)", "很可能偏高／偏低（風格數據）")}</span>` : "") +
+      `<span>${SW.arrow()} ${last ? B("last season → estimate", "上季 → 估計值") : B("league average → estimate", "聯盟平均 → 估計值")}</span>` +
       `<span>${SW.raw()} ${B("this season raw", "本季原始值")}</span>` +
       `<span>${SW.avg()} ${B("league avg, same model", "聯盟平均（同模型）")}</span>`;
   }
@@ -766,25 +774,23 @@
   // ---------- marks ----------
   // Every chart draws a row the same way (shareMarks draws it on a canvas).  The band is the likely
   // range (68%) and carries the weight: grey, or coloured (TONE) when it excludes the arrow's start,
-  // which makes the change that the arrow shows a likely one (changeTone; Today and Players have their
+  // which makes the difference that the arrow shows a likely one (verdict; Today and Players have their
   // own tests of the same thing).  With `wide`, a
   // thin line on each side extends it to the 95% range.  A thin ink arrow runs from the reference value
-  // (start tick: the expected value on Today, last season's elsewhere) to the estimate (solid
+  // (start tick: the expected value on Today, last season's on Players, cmpRef on the Lab and Teams
+  // charts) to the estimate (solid
   // arrowhead); a dotted line covers the rest of the way to this season's value (hollow circle).  A move
   // too short for a shaft keeps its arrowhead, so the direction stays; no move, or no reference
   // (t.exp == null), is a dot.  `titles` adds hover text to the marks.
   const BAND_OP = [.3, .5];   // opacity of the band: grey, and coloured
   const TONE = { good: "var(--good)", bad: "var(--bad)", hi: "var(--accent)" };   // by chip class; "neutral" has none
-  // Lab and Teams: the arrow starts at last season's value, moved by the league-wide change so that it
-  // keeps its gap from the league average (the dashed line).  Without that, a league-wide shift would
-  // show as a change of every team.
+  // Last season's value as a reference: moved by the league-wide change, so that it keeps its gap from
+  // the league average (the dashed line).  Without that, a league-wide shift would show as a change of
+  // every team.
   const lastRef = (st, r) => r.last == null ? null : st.league_mean_last == null ? r.last : baseline(st) + (r.last - st.league_mean_last);
-  // The band's colour there: the range excludes that start.  Green toward better, red toward worse, teal for a style stat.
-  function changeTone(st, r) {
-    const e = est(r), s = sd(r), ref = lastRef(st, r);
-    if (e == null || s == null || ref == null || Math.abs(e - ref) < s) return null;
-    return st.style ? TONE.hi : (e - ref) * better(st) > 0 ? TONE.good : TONE.bad;
-  }
+  // Lab (By stat) and Teams: what the estimate is compared with, the viewer's choice (state.cmp).  It is
+  // where the arrow starts; verdict(st, r, state.cmp) gives the label and the band's colour.
+  const cmpRef = (st, r, vs = state.cmp) => vs === "last" ? lastRef(st, r) : baseline(st);
   function rowMark(t, X, cy, c, k = 1, titles, wide) {
     const x1 = X(t.guess), x0 = t.exp == null ? x1 : X(t.exp), xs = X(t.raw), d = x1 - x0, sg = Math.sign(d) || 1;
     const xr = X(t.guess - t.s), xr2 = X(t.guess + t.s), hl = 6.5 * k, hw = 4 * k, col = c || "var(--muted)", op = c ? BAND_OP[1] : BAND_OP[0];
@@ -835,7 +841,7 @@
       g.appendChild(el("rect", { class: "bg", x: 0, y, width: W, height: rowH, fill: i % 2 ? "var(--stripe)" : "transparent" }));
       g.appendChild(el("text", { x: 4, y: cy + 4, "font-size": 12, fill: moved ? "var(--accent)" : "var(--muted)", "font-weight": moved ? 600 : 400 }, rk));
       g.appendChild(el("text", { x: narrow ? 22 : 28, y: cy + 5, "font-size": 14, "font-weight": 600, fill: "var(--fg)", style: "font-family: var(--label)" }, r.team));
-      g.insertAdjacentHTML("beforeend", rowMark({ exp: lastRef(st, r), raw: r.raw, guess: e, s }, X, cy, changeTone(st, r), narrow ? .85 : 1.1, null, state.band2));
+      g.insertAdjacentHTML("beforeend", rowMark({ exp: cmpRef(st, r), raw: r.raw, guess: e, s }, X, cy, TONE[verdict(st, r, state.cmp).cls], narrow ? .85 : 1.1, null, state.band2));
       g.appendChild(el("text", { x: W - 4, y: cy + 4, "font-size": 13, fill: "var(--fg)", "text-anchor": "end", "font-variant-numeric": "tabular-nums" }, `${fmt(e, st)} ± ${fmtSd(s, st)}`));
       const open = () => { state.team = r.team; go("byteam"); };
       g.addEventListener("mouseenter", () => showStatus(st, r, rk)); g.addEventListener("focus", () => showStatus(st, r, rk));
@@ -1032,7 +1038,7 @@
     DATA.stats.forEach((st, si) => {
       CUR = st;
       const r = st.rows.find(r => r.team === team); if (!r || est(r) == null) { CUR = null; return; }
-      const rk = sortedRows(st).findIndex(x => x.team === team) + 1, v = verdict(st, r);
+      const rk = sortedRows(st).findIndex(x => x.team === team) + 1, v = verdict(st, r, state.cmp);
       const c1 = document.createElement("div"); c1.className = "stat"; c1.tabIndex = 0;
       c1.innerHTML = `${st.name}<small>${B(st.style ? "style stat" : ordEn(rk) + " of " + NTEAMS, st.style ? "風格數據" : `第 ${rk} 名`)}</small>`;   // k lives in the Lab
       c1.addEventListener("click", () => { state.stat = si; go("bystat"); });
@@ -1084,7 +1090,7 @@
     svg.appendChild(el("line", { x1: 4, x2: W - 4, y1: cy, y2: cy, stroke: "var(--line)", "stroke-width": 1 }));
     rows.forEach(x => { if (x.team !== r.team) svg.appendChild(el("line", { x1: X(est(x)), x2: X(est(x)), y1: cy - 5, y2: cy + 5, stroke: "var(--muted)", "stroke-width": 1, opacity: .45 })); });
     svg.appendChild(el("line", { x1: X(baseline(st)), x2: X(baseline(st)), y1: 1, y2: H - 1, stroke: "var(--fg)", "stroke-dasharray": "2 2" }));
-    svg.insertAdjacentHTML("beforeend", rowMark({ exp: lastRef(st, r), raw: r.raw, guess: est(r), s: sd(r) }, X, cy, changeTone(st, r), 1, null, state.band2));
+    svg.insertAdjacentHTML("beforeend", rowMark({ exp: cmpRef(st, r), raw: r.raw, guess: est(r), s: sd(r) }, X, cy, TONE[verdict(st, r, state.cmp).cls], 1, null, state.band2));
     svg._hl = el("line", { x1: 0, x2: 0, y1: 1, y2: H - 1, stroke: "var(--accent)", "stroke-width": 2, visibility: "hidden", "pointer-events": "none" });
     svg.appendChild(svg._hl);
   }
@@ -1947,6 +1953,9 @@
     $("setBtn").setAttribute("aria-expanded", state.labOpen && !funnel ? "true" : "false");
     $("setBtn").innerHTML = `${T("Settings", "設定")}: <b>${ML(state.model)} · ${PL(state.prior)}</b> ${state.labOpen ? "▴" : "▾"}`;
     $("allPriorsCtl").hidden = state.view !== "table"; $("allPriors").checked = !!state.allPriors;
+    $("cmpCtl").hidden = state.view !== "bystat";
+    document.querySelectorAll(".cmpseg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.cmp === state.cmp ? "true" : "false"));
+    document.querySelectorAll(".cmpseg").forEach(g => g.setAttribute("aria-label", T("Compare with", "比較對象")));
     $("stat").value = state.stat; $("band2").checked = state.band2;
     $("autosort").setAttribute("aria-pressed", state.autosort ? "true" : "false");
     document.querySelectorAll("#priorSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.prior === state.prior ? "true" : "false"));
@@ -1969,6 +1978,7 @@
   $("labNav").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) go(b.dataset.lab, true); });
   $("setBtn").addEventListener("click", () => { state.labOpen = !state.labOpen; render(); });
   $("allPriors").addEventListener("change", () => { state.allPriors = $("allPriors").checked; render(); });
+  document.querySelectorAll(".cmpseg").forEach(g => g.addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { state.cmp = b.dataset.cmp; render(); } }));
 
   $("stat").addEventListener("change", () => { state.stat = +$("stat").value; state.sortKey = null; render(); });
   const stepStat = d => { state.stat = (state.stat + d + DATA.stats.length) % DATA.stats.length; if (state.autosort) state.sortKey = null; render(); };
