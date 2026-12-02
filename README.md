@@ -119,7 +119,13 @@ tell"; to game 40 the surprise with the largest (guess − expected)/SD on each 
 the same as "really is better / worse than expected".  Then one chart with every team: a band for
 the 68% range, coloured (with ▲▼) on the starts that look real, a thin arrow from the expected
 value to the best guess and a dotted line on to this season's value.  The cards and the share images
-draw the same marks on the same axis, which covers only these values.  Then up to three hot and
+draw the same marks on the same axis, which covers only these values.  The Teams, Players and Lab
+charts draw the same marks too (`rowMark` in `index.html`), with last season's value in place of
+the expected one, a thin line for the 95% range, and the band in the colour of the row's read.
+
+Text on the rank page is short and gives the conclusion: one idea per sentence, simple words, the
+same term for the same thing.  Formulas, definitions and back-tests belong in `explainer.html`,
+and the page links to it.  Then up to three hot and
 three cold surprise cards (|raw − expected| ≥ one sampling SD, largest first), a card for a
 chosen team, a signal meter n/(n+k) for seven stats at the median games played (shown as
 skill % · luck %), and a Players count.  Each card gives the expected value (`P mean`), the
