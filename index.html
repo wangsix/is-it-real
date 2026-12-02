@@ -69,6 +69,7 @@
   .bi.blk { display: grid; }
   .bi.blk > * { display: block; }
   main:not([data-lang="zh"]) .bi > [lang="zh-Hant"], main[data-lang="zh"] .bi > [lang="en"] { visibility: hidden; }
+  .bi > .alt { visibility: hidden; }   /* B2: the text of the other "Compare with" choice, only there to hold its space */
   .seg button .bi, button.toggle .bi, nav.tabs .bi { justify-items: center; }
   .langseg button { font-size: 12px; padding: 3px 9px; }
   /* theme / language are utilities: quieter than the Model / Prior choices */
@@ -182,11 +183,17 @@
   .chip.bad::before { content: "▼ "; font-size: .75em; vertical-align: .1em; }
   .chip.plain::before { content: none; }   /* the label carries its own ▲▼ (players: the arrow is the direction, the colour is better / worse) */
   .chip.hi { background: var(--accent-soft); color: var(--fg); }
+  /* In the header of the label column: every label a row can show, stacked and hidden.  The column
+     is as wide as the widest of them, so the strips keep their width for any team and either choice
+     of "Compare with". */
+  .tc .sizer { display: block; visibility: hidden; height: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; letter-spacing: 0; text-transform: none; }
   .mini { width: 100%; height: 26px; display: block; }
   @media (max-width: 620px) {
     .status { font-size: 13px; line-height: 1.35; padding: 6px 12px; }
-    .tc { grid-template-columns: minmax(80px, 1fr) 96px max-content; grid-auto-flow: row dense; }   /* dense: value + chip stay beside the stat name, the plot drops below */
+    .tc { grid-template-columns: minmax(72px, 1fr) 84px max-content; gap: 0 8px; grid-auto-flow: row dense; }   /* dense: value + chip stay beside the stat name, the plot drops below */
+    .tc .chip { padding: 1px 6px; }
     .tc .val small { white-space: normal; }
+    .tc .val small i { font-style: normal; white-space: nowrap; }   /* break between "raw" and "last", not inside one */
     .tc .plotcell { grid-column: 1 / -1; padding-top: 0; }
     .tc .hd.plotcell { display: none; }
   }
@@ -511,6 +518,9 @@
   const ZH = () => state.lang === "zh";
   const T = (en, zh) => ZH() ? zh : en;                       // flowing text: current language only
   const B = (en, zh) => `<span class="bi"><span lang="en">${en}</span><span lang="zh-Hant">${zh}</span></span>`;  // layout-stable label
+  // A label that depends on "Compare with".  shown and other are [en, zh]; the other choice's text is
+  // stacked in the same cell, hidden, so the layout is the same for both choices.
+  const B2 = (shown, other) => `<span class="bi"><span lang="en">${shown[0]}</span><span lang="zh-Hant">${shown[1]}</span><span class="alt" lang="en">${other[0]}</span><span class="alt" lang="zh-Hant">${other[1]}</span></span>`;
   const PL = nm => T(PRIOR_EN[nm] || nm, PRIOR_ZH[nm] || nm);
   const PLB = nm => B(PRIOR_EN[nm] || nm, PRIOR_ZH[nm] || nm);
   const ML = k => { const m = MODELS.find(m => m[0] === k); return T(m[1], m[2]); };
@@ -573,29 +583,34 @@
   // The read of one row: how far the estimate is from a reference, in SDs of the estimate (1: likely,
   // 2: clearly).  The reference is the league average ("avg") or last season's value ("last", see lastRef).
   // The class also gives the band its colour (TONE).
+  const V_LEVEL = [["clearly", "明顯"], ["likely", "可能"]];
+  const V_WORD = {
+    avg:  { good: ["better", "較好"], bad: ["worse", "較差"], hi: ["high", "偏高"], lo: ["low", "偏低"], none: ["can't tell yet", "還看不出"] },
+    last: { good: ["improved", "進步"], bad: ["declined", "退步"], hi: ["higher", "升高"], lo: ["lower", "降低"], none: ["no clear change", "變化不明顯"] },
+  };
   function verdict(st, r, vs = "avg") {
     const last = vs === "last", m = cmpRef(st, r, vs), e = est(r), s = sd(r);
     const mk = (cls, en, zh) => ({ cls, en, zh, txt: T(en, zh) });
     if (e == null || s == null || m == null) return mk("neutral", "—", "—");
     const z = (e - m) / s, a = Math.abs(z);
-    const level = a >= 2 ? ["clearly", "明顯"] : a >= 1 ? ["likely", "可能"] : null;
-    if (!level) return last ? mk("neutral", "no clear change", "變化不明顯") : mk("neutral", "can't tell yet", "還看不出");
-    if (st.style) return last ? mk("hi", `${level[0]} ${z > 0 ? "higher" : "lower"}`, `${level[1]}${z > 0 ? "升高" : "降低"}`)
-                              : mk("hi", `${level[0]} ${z > 0 ? "high" : "low"}`, `${level[1]}${z > 0 ? "偏高" : "偏低"}`);
-    const good = z * better(st) > 0;
-    return last ? mk(good ? "good" : "bad", `${level[0]} ${good ? "improved" : "declined"}`, `${level[1]}${good ? "進步" : "退步"}`)
-                : mk(good ? "good" : "bad", `${level[0]} ${good ? "better" : "worse"}`, `${level[1]}${good ? "較好" : "較差"}`);
+    const level = a >= 2 ? V_LEVEL[0] : a >= 1 ? V_LEVEL[1] : null, W = V_WORD[last ? "last" : "avg"];
+    if (!level) return mk("neutral", ...W.none);
+    const good = z * better(st) > 0, w = st.style ? (z > 0 ? W.hi : W.lo) : good ? W.good : W.bad;
+    return mk(st.style ? "hi" : good ? "good" : "bad", `${level[0]} ${w[0]}`, level[1] + w[1]);
   }
+  // Every label that verdict can give, en and zh, for the sizer of the team page's label column.
+  const allReads = () => Object.values(V_WORD).flatMap(W => [...W.none, ...V_LEVEL.flatMap(l => [W.good, W.bad, W.hi, W.lo].flatMap(w => [`${l[0]} ${w[0]}`, l[1] + w[1]]))]);
 
   // Lab (By stat) and Teams.  By stat shows one stat, so one kind of colour; the team page mixes both kinds.
   function legend(target) {
     const style = target === "legend" && S().style, both = target === "legend2", last = state.cmp === "last";
+    const pick = (avg, lst) => last ? B2(lst, avg) : B2(avg, lst);
     $(target).innerHTML =
       `<span>${SW.band()} ${B("68% range of true level", "真實水準 68% 區間")}</span>` +
       (state.band2 ? `<span>${SW.wide()} ${B("95% range", "95% 區間")}</span>` : "") +
-      (style ? "" : `<span>${SW.band(TONE.good)}${SW.band(TONE.bad)} ${last ? B("likely better / worse than last season", "很可能比上季好／差") : B("likely better / worse than average", "很可能優於／差於平均")}</span>`) +
-      (style || both ? `<span>${SW.band(TONE.hi)} ${last ? B("likely higher / lower than last season (style stat)", "很可能比上季高／低（風格數據）") : B("likely high / low (style stat)", "很可能偏高／偏低（風格數據）")}</span>` : "") +
-      `<span>${SW.arrow()} ${last ? B("last season → estimate", "上季 → 估計值") : B("league average → estimate", "聯盟平均 → 估計值")}</span>` +
+      (style ? "" : `<span>${SW.band(TONE.good)}${SW.band(TONE.bad)} ${pick(["likely better / worse than average", "很可能優於／差於平均"], ["likely better / worse than last season", "很可能比上季好／差"])}</span>`) +
+      (style || both ? `<span>${SW.band(TONE.hi)} ${pick(["likely high / low (style stat)", "很可能偏高／偏低（風格數據）"], both ? ["likely higher / lower (style stat)", "很可能升高／降低（風格數據）"] : ["likely higher / lower than last season", "很可能比上季高／低"])}</span>` : "") +
+      `<span>${SW.arrow()} ${pick(["league average → estimate", "聯盟平均 → 估計值"], ["last season → estimate", "上季 → 估計值"])}</span>` +
       `<span>${SW.raw()} ${B("this season raw", "本季原始值")}</span>` +
       `<span>${SW.avg()} ${B("league avg, same model", "聯盟平均（同模型）")}</span>`;
   }
@@ -1033,7 +1048,7 @@
     $("teamSub").innerHTML = B(`${any.g} games` + (cont ? ` · returning minutes ${cont}%` : "") + (miss ? ` · avg talent missing ${miss} per 100 poss` : "") + ` · ${MODELS.find(m => m[0] === state.model)[1]}, ${PRIOR_EN[state.prior]} prior`,
                                `${any.g} 場` + (cont ? ` · 回鍋分鐘 ${cont}%` : "") + (miss ? ` · 平均缺陣戰力 ${miss}（每 100 回合）` : "") + ` · ${MODELS.find(m => m[0] === state.model)[2]}，${PRIOR_ZH[state.prior]}先驗`);
     const card = $("teamCard");
-    card.innerHTML = `<div class="hd">${B("stat", "數據")}</div><div class="hd plotcell">${B(`where it sits among ${NTEAMS} teams`, `在 ${NTEAMS} 隊中的位置`)}</div><div class="hd val">${B("estimate ± SD", "估計值 ± SD")}</div><div class="hd">${B("read", "判讀")}</div>`;
+    card.innerHTML = `<div class="hd">${B("stat", "數據")}</div><div class="hd plotcell">${B(`where it sits among ${NTEAMS} teams`, `在 ${NTEAMS} 隊中的位置`)}</div><div class="hd val">${B("est ± SD", "估計 ± SD")}</div><div class="hd">${B("read", "判讀")}<span class="chip bad sizer" aria-hidden="true"><span class="bi">${allReads().map(x => `<span>${x}</span>`).join("")}</span></span></div>`;
     const plots = [];
     DATA.stats.forEach((st, si) => {
       CUR = st;
@@ -1047,7 +1062,7 @@
       const svg = el("svg", { class: "mini", role: "img", "aria-label": `${team} ${st.name}${T(": ", "：")}${fmt(est(r), st)} ± ${fmtSd(sd(r), st)}${T(", ", "，")}${v.txt}` });
       c2.appendChild(svg); plots.push([svg, st, r]);
       const c3 = document.createElement("div"); c3.className = "val";
-      c3.innerHTML = `${fmt(est(r), st)} ± ${fmtSd(sd(r), st)}<small>${B(`raw ${fmt(r.raw, st)} · last ${fmt(r.last, st)}`, `本季 ${fmt(r.raw, st)} · 上季 ${fmt(r.last, st)}`)}</small>`;
+      c3.innerHTML = `${fmt(est(r), st)} ± ${fmtSd(sd(r), st)}<small>${B(`<i>raw ${fmt(r.raw, st)}</i> · <i>last ${fmt(r.last, st)}</i>`, `<i>本季 ${fmt(r.raw, st)}</i> · <i>上季 ${fmt(r.last, st)}</i>`)}</small>`;
       const c4 = document.createElement("div"); c4.innerHTML = `<span class="chip ${v.cls}">${B(v.en, v.zh)}</span>`;
       card.append(c1, c2, c3, c4);
       CUR = null;
@@ -1621,7 +1636,9 @@
       }
       return `<svg class="strip" viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${t.team}: ${T(`expected ${f(t.exp)}, this season ${f(t.raw)}`, `季前預期 ${f(t.exp)}，本季 ${f(t.raw)}`)}${m ? T(`, ${m.word} ${f(m.guess)}`, `，${m.word} ${f(m.guess)}`) : ""}">${g}</svg>`;
     }
-    const share = v => Math.abs(t.gap) >= 1 ? Math.round(100 * (v - t.exp) / t.gap) : null;   // % of the gap kept; null when there is hardly a gap
+    // % of the gap kept; null when there is hardly a gap.  The slider moves in steps of 0.1, so a guess
+    // on the shown value of this season (or of the expectation) counts as exactly 100% (or 0%).
+    const share = v => Math.abs(t.gap) < 1 ? null : Math.abs(v - t.raw) < 0.05 ? 100 : Math.abs(v - t.exp) < 0.05 ? 0 : Math.round(100 * (v - t.exp) / t.gap);
     const picks = byZ.filter(x => Math.abs(x.z) >= 1).slice(0, 4).map(x => `<button type="button" data-team="${x.team}">${x.team}</button>`).join("");
     const head = `<div class="thead"><span class="stepno">${T(`Tour · step ${tour.step} of ${TOUR_STEPS}`, `導覽 · 第 ${tour.step} 步，共 ${TOUR_STEPS} 步`)}</span>` +
       `<select id="tourTeam" aria-label="${T("Team", "球隊")}">${DATA.teams.map(x => `<option${x === t.team ? " selected" : ""}>${x}</option>`).join("")}</select>` +
@@ -1933,6 +1950,7 @@
     if (fb) fb.title = DATA.has_full ? "" : T("needs player minutes for this season", "需要本季球員上場時間");
     const lab = { stat: ["About this stat", "關於這項數據"], model: ["About the models", "關於模型"], prior: ["About the priors", "關於先驗"] };
     document.querySelectorAll("button.info").forEach(b => b.setAttribute("aria-label", T(...lab[b.dataset.pop])));
+    document.querySelectorAll("button.step").forEach(b => b.setAttribute("aria-label", b.dataset.step < 0 ? T("Previous stat", "上一項數據") : T("Next stat", "下一項數據")));
     document.querySelector("nav.tabs").setAttribute("aria-label", T("Views", "檢視"));
     $("labNav").setAttribute("aria-label", T("Lab view", "進階檢視"));
     $("langSeg").setAttribute("aria-label", T("Language", "語言"));

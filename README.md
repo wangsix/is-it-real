@@ -126,7 +126,9 @@ range excludes the arrow's start: green toward better, red toward worse, teal wh
 better (Today keeps its "looks real" test and Players its p ≥ 90%).  On the By stat chart and the
 team page a "Compare with" switch (`state.cmp`) selects the start: the league average, or last
 season's value moved by the league-wide change.  `verdict(st, r, state.cmp)` gives the label and
-the band's colour for either.
+the band's colour for either.  The switch must not move the chart: legend labels that depend on it
+hold the space of both choices (`B2`), and the team page's label column is as wide as the widest
+label of either choice (the hidden `.sizer` in its header).
 
 Text on the rank page is short and gives the conclusion: one idea per sentence, simple words, the
 same term for the same thing.  Formulas, definitions and back-tests belong in `explainer.html`,

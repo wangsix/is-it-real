@@ -253,16 +253,17 @@
         <text x="110" y="20" lang="en">82 games →</text><text x="110" y="20" lang="zh-Hant">82 場 →</text>
         <text x="470" y="56" font-weight="600" fill="var(--accent)" lang="en">mean of teal games</text><text x="470" y="56" font-weight="600" fill="var(--accent)" lang="zh-Hant">青色場次的平均</text>
         <text x="470" y="106" font-weight="600" fill="var(--noise)" lang="en">mean of orange games</text><text x="470" y="106" font-weight="600" fill="var(--noise)" lang="zh-Hant">橘色場次的平均</text>
-        <text x="470" y="150" font-family="var(--mono)" lang="en">corr across teams = 0.83 → k = 41·(1−r)/r = 8.5</text>
-        <text x="470" y="150" font-family="var(--mono)" lang="zh-Hant">各隊間相關 = 0.83 → k = 41·(1−r)/r = 8.5</text>
+        <text x="470" y="136" font-family="var(--mono)" lang="en">corr across teams = 0.83</text>
+        <text x="470" y="136" font-family="var(--mono)" lang="zh-Hant">各隊間相關 = 0.83</text>
+        <text x="470" y="154" font-family="var(--mono)">→ k = 41·(1−r)/r = 8.5</text>
       </g>
       <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
       <g stroke="currentColor" fill="none" stroke-width="1.2" marker-end="url(#arr)">
         <line x1="420" y1="52" x2="462" y2="52"/><line x1="420" y1="102" x2="462" y2="102"/>
       </g>
-      <g font-size="12" fill="var(--muted)" text-anchor="end">
-        <text x="395" y="48" lang="en">per team</text><text x="395" y="48" lang="zh-Hant">每隊</text>
-        <text x="395" y="98" lang="en">per team</text><text x="395" y="98" lang="zh-Hant">每隊</text>
+      <g font-size="12" fill="var(--muted)" text-anchor="middle">
+        <text x="436" y="44" lang="en">per team</text><text x="436" y="44" lang="zh-Hant">每隊</text>
+        <text x="436" y="94" lang="en">per team</text><text x="436" y="94" lang="zh-Hant">每隊</text>
       </g>
       <g font-size="12" fill="var(--muted)">
         <text x="110" y="160" lang="en">… 30 rows; each row's games shuffled independently</text>
@@ -519,6 +520,8 @@
   let lang = new URLSearchParams(location.search).get("lang");
   if (lang !== "zh" && lang !== "en") { try { lang = (JSON.parse(localStorage.getItem(STORE) || "null") || {}).lang; } catch (e) { lang = null; } }
   if (lang !== "zh" && lang !== "en") lang = /^zh/i.test(navigator.language || "") ? "zh" : "en";
+  // The rank page's saved theme, when it is set to light or dark ("auto" keeps the OS or host setting).
+  try { const th = (JSON.parse(localStorage.getItem(STORE) || "null") || {}).theme; if (th === "light" || th === "dark") document.documentElement.setAttribute("data-theme", th); } catch (e) {}
   const ZH = () => lang === "zh";
   const T = (en, zh) => ZH() ? zh : en;
   const sgn = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
@@ -580,7 +583,7 @@
     [0, .25, .5, .7, .9, 1].forEach(r => { svg.appendChild(el("line", { x1: L, x2: R, y1: y(r), y2: y(r), stroke: "var(--line)", "stroke-width": 1 })); svg.appendChild(el("text", { x: L - 8, y: y(r) + 4, "font-size": 12, fill: "var(--muted)", "text-anchor": "end" }, r.toFixed(2))); });
     [1, 10, 20, 30, 41, 50, 60, 70, 82].forEach(g => svg.appendChild(el("text", { x: x(g), y: B + 16, "font-size": 12, fill: "var(--muted)", "text-anchor": "middle" }, g)));
     svg.appendChild(el("text", { x: R, y: B + 34, "font-size": 12, fill: "var(--muted)", "text-anchor": "end" }, T("games played", "已賽場數")));
-    svg.appendChild(el("text", { x: L - 8, y: T_ - 6, "font-size": 12, fill: "var(--muted)", "text-anchor": "end" }, T("reliability", "信度")));
+    svg.appendChild(el("text", { x: 4, y: T_ - 9, "font-size": 12, fill: "var(--muted)" }, T("reliability", "信度")));
     let d = "";
     for (let g = 1; g <= 82; g++) d += (g === 1 ? "M" : "L") + x(g).toFixed(1) + "," + y(g / (g + k)).toFixed(1);
     svg.appendChild(el("path", { d, fill: "none", stroke: "var(--accent)", "stroke-width": 2.5 }));
@@ -612,12 +615,12 @@
     const x = g => L + (g - 1) / 81 * (R - L), y = r => B - r * (B - T_);
     [0, .25, .5, .75, 1].forEach(r => { svg.appendChild(el("line", { x1: L, x2: R, y1: y(r), y2: y(r), stroke: r === .5 ? "var(--fg)" : "var(--line)", "stroke-width": r === .5 ? 1.2 : 1, "stroke-dasharray": r === .5 ? "4 3" : "" })); svg.appendChild(el("text", { x: L - 8, y: y(r) + 4, "font-size": 12, fill: "var(--muted)", "text-anchor": "end" }, r.toFixed(2))); });
     [1, 10, 16, 20, 30, 41, 50, 60, 70, 82].forEach(g => svg.appendChild(el("text", { x: x(g), y: B + 16, "font-size": 12, fill: "var(--muted)", "text-anchor": "middle" }, g)));
-    svg.appendChild(el("text", { x: L - 8, y: T_ - 6, "font-size": 12, fill: "var(--muted)", "text-anchor": "end" }, "r²"));
+    svg.appendChild(el("text", { x: L - 8, y: T_ - 9, "font-size": 12, fill: "var(--muted)", "text-anchor": "end" }, "r²"));
     svg.appendChild(el("text", { x: R, y: B + 34, "font-size": 12, fill: "var(--muted)", "text-anchor": "end" }, T("games played (N)", "已賽場數 (N)")));
     const path = (arr, color) => { let d = ""; CURVE_N.forEach((n, i) => d += (i ? "L" : "M") + x(n).toFixed(1) + "," + y(arr[i] ** 2).toFixed(1)); svg.appendChild(el("path", { d, fill: "none", stroke: color, "stroke-width": 2.5 })); };
     path(R_IN, "var(--noise)"); path(R_OUT, "var(--accent)");
-    svg.appendChild(el("text", { x: x(60), y: y(.93), "font-size": 12, fill: "var(--noise)", "font-weight": 600, "text-anchor": "end" }, T("in-sample: vs full season", "樣本內：對全季")));
-    svg.appendChild(el("text", { x: x(60), y: y(.47), "font-size": 12, fill: "var(--accent)", "font-weight": 600, "text-anchor": "end" }, T("out-of-sample: vs remaining games", "樣本外：對剩餘比賽")));
+    svg.appendChild(el("text", { x: x(60), y: y(.82), "font-size": 12, fill: "var(--noise)", "font-weight": 600, "text-anchor": "end" }, T("in-sample: vs full season", "樣本內：對全季")));
+    svg.appendChild(el("text", { x: x(60), y: y(.40), "font-size": 12, fill: "var(--accent)", "font-weight": 600, "text-anchor": "end" }, T("out-of-sample: vs remaining games", "樣本外：對剩餘比賽")));
     [[10, R_IN[9] ** 2, "var(--noise)", "N_in = 10"], [16, R_OUT[15] ** 2, "var(--accent)", "N_out = 16"]].forEach(([n, v, c, lab]) => {
       svg.appendChild(el("circle", { cx: x(n), cy: y(v), r: 5, fill: c, stroke: "var(--surface)", "stroke-width": 2 }));
       svg.appendChild(el("text", { x: x(n) + 8, y: y(v) + (c.includes("noise") ? -8 : 16), "font-size": 12, fill: c, "font-weight": 600 }, lab));
