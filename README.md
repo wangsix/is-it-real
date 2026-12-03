@@ -184,8 +184,61 @@ Next, in this order:
    probability heatmap, remaining strength of schedule.  Needs the remaining schedule
    (`br_games.csv` has played games only), a win-probability model, and the
    conference, play-in and tie-break rules.  Useful from about game 20.
+5. **Recent-stretch check** ("slump" / "surge"; team page).  Not started.  It answers one
+   question: is a team's recent run of games more than luck?  For a recent window of w games
+   against all earlier games it gives three numbers:
+   - the swing in noise units: (recent − earlier) / (σ_e · √(1/w + 1/n_earlier));
+   - how common a swing that large was at the same game count in past seasons;
+   - what to expect: about 7 % of the swing, added to the page's estimate.
+
+   Evidence (Net Rtg, the eight 82-game seasons 2015-16 … 2024-25, 240 team-seasons,
+   checkpoints every 4 games from game 20 to 66, target = the next 15 games):
+
+   | recent window | SD of the swing | from noise alone | share that carries on (95 %) | beyond 2 noise SDs |
+   |---|---|---|---|---|
+   | 5 games | 7.0 | 6.8 | 6 % (4 to 7) | 5.5 % |
+   | 8 games | 5.9 | 5.7 | 8 % (5 to 11) | 5.2 % |
+   | 10 games | 5.6 | 5.3 | 8 % (5 to 11) | 5.9 % |
+   | 15 games | 5.0 | 4.7 | 7 % (2 to 13) | 6.9 % |
+
+   "Share that carries on" is the slope of (next 15 − all games so far) on (recent − earlier),
+   with seasons resampled for the interval.  Noise alone puts 5 % of swings beyond 2 SDs.  At
+   game 21 a game in the last 8 counted 0.92 times a game in the first 13 for the rest of the
+   season (95 % 0.51 to 1.48).  So a stretch is almost all noise, which agrees with the fitted
+   drift (half-life of a game's weight: 22 games).
+
+   Worked example, Boston through 2026-12-02: first 13 games +13.7, last 8 games +2.2 (3–5,
+   four losses by 4 points or fewer).  Swing −11.5 = 1.8 noise SDs; 8 % of teams had a swing
+   that large at game 21; expected carry-over about −0.8.  The page's estimate was +6.8 under
+   both the season-average and the current-form model.
+
+   Rules for the feature:
+   - The window is fixed (for example the last 8 or 10 games), never chosen to fit the story.
+     A window picked after the fact overstates the swing.
+   - The wording is "no evidence yet that this is more than luck", not "nothing changed".  An
+     8-game stretch must differ by about 13 points per 100 to pass 2 SDs, so a real change of
+     a few points cannot be seen.
+   - Known causes (injury, trade) are outside the check.  Point to the Full strength model.
+   - Per stat: 3PAr and Pace can show a real change in a few games; 3PT% almost never does.
+     The table above is for Net Rtg only.
+
+   To do, in this order:
+   1. Move the back-test into the package (a `nba-stab` command or a test that pins the
+      table).  The numbers above came from one-off scripts and are not in the repository.
+   2. Repeat it for the other stats, and for a fixed window as the only choice.
+   3. Add what the page needs to `ratings.json`: the recent-window value and the earlier
+      value per team and stat (item 1's per-game values would also cover it).
+   4. Draw it on the team page.  An earlier offer to build it was declined on 2026-12-04:
+      ask before starting.
 
 Tested and dropped (see the main README):
+
+- **A k-game moving window as the estimate** (for example 9 games for Net Rtg because
+  k ≈ 9).  k is the weight of the prior, not a window length.  Against the Net Rtg of the next
+  10 games (2015-16 … 2024-25, checkpoints from game 40), the error falls as the window grows:
+  raw 7.72 / 6.67 / 6.04 / 5.69 / 5.49 for 5 / 9 / 15 / 25 / 40 games and 5.40 for all games
+  so far; shrunk by n/(n+k) 6.02 / 5.82 / 5.63 / 5.48 / 5.40 and 5.35.  The change from one
+  9-game window to the next has SD 6.8; noise alone gives 6.6.
 
 - **Home/away term.**  No measurable gain in 2016–2025.  (The opponent term is on
   the page for Net Rtg, 1 to 2 % lower squared error, and for Pace, 3 to 6 %.  The older oracle adjustment at
