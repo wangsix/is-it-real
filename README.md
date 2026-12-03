@@ -166,7 +166,10 @@ the bands against the count that chance gives.  It uses the current data contrac
 
 Done: **Players** view.  Which player changes from last season are real: one row per
 player and stat with last season, this season so far, the estimate with its 68% and 95%
-range, Δ ± SD and p; filters by stat, team and name, and a count on the Today page.  Uses the
+range, Δ ± SD and p; filters by stat, team and name, and a count on the Today page.  The list
+is in order of p (most certain first), and the count line says so.  A Sort control (`state.psort`,
+`P_SORTS`) offers largest change (|Δ| / the stat's spread between players), player and stat; one
+player's stats always come in the fixed stat order.  Uses the
 `players` block.
 
 Next, in this order:

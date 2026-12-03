@@ -446,6 +446,7 @@
       <div class="ctl"><span><span class="bi"><span lang="en">Team</span><span lang="zh-Hant">球隊</span></span></span><select id="pTeam" aria-label="Team"></select></div>
       <div class="ctl"><span><span class="bi"><span lang="en">Player</span><span lang="zh-Hant">球員</span></span></span><input type="search" id="pQuery" autocomplete="off" spellcheck="false" aria-label="Player name"></div>
       <div class="seg" id="pShow" role="group" aria-label="Show"><button type="button" data-show="real"><span class="bi"><span lang="en">Likely real</span><span lang="zh-Hant">應屬真實</span></span></button><button type="button" data-show="all"><span class="bi"><span lang="en">All</span><span lang="zh-Hant">全部</span></span></button></div>
+      <div class="ctl"><span><span class="bi"><span lang="en">Sort</span><span lang="zh-Hant">排序</span></span></span><select id="pSort" aria-label="Sort"></select></div>
     </div>
     <p class="summary" id="pSummary" aria-live="polite"></p>
     <p class="note" id="pStatNote" style="margin:0"></p>
@@ -485,7 +486,7 @@
   const priorNames = DATA.stats[0].priors.map(p => p.name);
   const MODELS = [["season", "Season average", "季平均"], ["form", "Current form", "近況"], ["full", "Full strength", "完整戰力"]];
   const defaultLang = /^zh/i.test(navigator.language || "") ? "zh" : "en";
-  let state = { theme: "auto", lang: defaultLang, view: "overview", model: "form", stat: 0, team: null, prior: priorNames.includes("continuity-adjusted") ? "continuity-adjusted" : priorNames[priorNames.length - 1], band2: true, autosort: true, sortKey: null, sortDir: 1, pstat: "all", pteam: "all", pq: "", preal: true };
+  let state = { theme: "auto", lang: defaultLang, view: "overview", model: "form", stat: 0, team: null, prior: priorNames.includes("continuity-adjusted") ? "continuity-adjusted" : priorNames[priorNames.length - 1], band2: true, autosort: true, sortKey: null, sortDir: 1, pstat: "all", pteam: "all", pq: "", preal: true, psort: "p" };
   try { const s = JSON.parse(localStorage.getItem("shrunk-ratings") || "null"); if (s) state = Object.assign(state, s); } catch (e) {}
   if (!(state.stat < DATA.stats.length)) state.stat = 0;
   if (!priorNames.includes(state.prior)) state.prior = priorNames[priorNames.length - 1];
@@ -1455,7 +1456,8 @@
   const PROWS = [];
   if (PD) {
     const ix = Object.fromEntries(PD.cols.map((c, i) => [c, i]));
-    PD.stats.forEach(s => {
+    PD.stats.forEach((s, si) => {
+      s.ix = si;   // the fixed stat order, for the "stat" sort
       s.dec = s.true_sd < 1 ? 2 : 1;
       let lo = Infinity, hi = -Infinity;
       s.rows.forEach(a => {
@@ -1479,6 +1481,18 @@
   const P_BETTER = { "PTS/36": 1, "AST/36": 1, "ORB/36": 1, "DRB/36": 1, "STL/36": 1, "BLK/36": 1, "2P%": 1, "3P%": 1, "FT%": 1, "TS%": 1, "TOV/36": -1 };
   // The label of a player's change: the words of the team pages for "compare with last season"
   // (V_WORD.last).  Improved / declined where one direction is better, higher / lower where none is.
+  // The orders of the list: [name in the control, note in the count line, compare].  PROWS is in
+  // order of p, and the sort is stable, so p breaks every tie.  "size" is the change in units of
+  // the stat's spread between players (true_sd), which makes stats comparable.
+  const pSize = r => Math.abs(r.ch) / r.s.true_sd;
+  // "player" sorts by last name: the last word of the name that is not Jr., Sr., II, III, ...
+  const pLast = r => r.lk || (r.lk = (r.key.split(" ").filter(w => !/^(jr|sr|ii|iii|iv|v)\.?$/.test(w)).pop() || "") + " " + r.key);
+  const P_SORTS = {
+    p: [["Most certain", "最確定"], ["most certain first", "最確定的在前"], (a, b) => b.p - a.p],
+    size: [["Largest change", "變化最大"], ["largest change first", "變化最大的在前"], (a, b) => pSize(b) - pSize(a)],
+    player: [["Player A–Z", "球員 A–Z"], ["by last name, A to Z", "依球員姓氏"], (a, b) => pLast(a) < pLast(b) ? -1 : pLast(a) > pLast(b) ? 1 : a.s.ix - b.s.ix],
+    stat: [["Stat", "數據"], ["in stat order", "依數據順序"], (a, b) => a.s.ix - b.s.ix],
+  };
   function pVerdict(r) {
     const W = V_WORD.last, level = r.p >= 0.95 ? V_LEVEL[0] : r.p >= P_REAL ? V_LEVEL[1] : null;
     if (!level) return ["neutral", ...W.none];
@@ -1507,11 +1521,18 @@
     $("pQuery").placeholder = T("name", "姓名");
     document.querySelectorAll("#pShow button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.show === "real") === !!state.preal ? "true" : "false"));
     legendPlayers();
-    const scope = pScope(), real = scope.filter(r => r.p >= P_REAL), rows = state.preal ? real : scope;
+    const scope = pScope(), real = scope.filter(r => r.p >= P_REAL);
     const sep = '<span class="sep">|</span>', one = state.pstat === "all" ? null : PD.stats.find(s => s.name === state.pstat);
     const nPlayers = new Set(scope.map(r => r.id)).size;
+    // One player's stats come in the fixed stat order: the control shows that and is off.
+    if (!P_SORTS[state.psort]) state.psort = "p";
+    const order = nPlayers === 1 ? "stat" : state.psort, ps = $("pSort");
+    if (!ps.options.length) Object.keys(P_SORTS).forEach(k => ps.appendChild(new Option("", k)));
+    [...ps.options].forEach(o => { o.textContent = T(...P_SORTS[o.value][0]); });
+    ps.value = order; ps.disabled = nPlayers === 1;
+    const rows = (state.preal ? real : scope).slice().sort(P_SORTS[order][2]);
     $("pSummary").innerHTML = T(`<b>${real.length}</b> of ${scope.length.toLocaleString("en")} changes are likely real (p ≥ ${P_REAL * 100}%)`, `${scope.length.toLocaleString("en")} 項變化中有 <b>${real.length}</b> 項應屬真實（p ≥ ${P_REAL * 100}%）`) +
-      sep + T(`${nPlayers} player${nPlayers === 1 ? "" : "s"}`, `${nPlayers} 名球員`) + sep + T(`${DATA.season} through ${PD.through} vs ${DATA.last}`, `${DATA.season} 至 ${PD.through}，對照 ${DATA.last}`);
+      sep + T(`${nPlayers} player${nPlayers === 1 ? "" : "s"}`, `${nPlayers} 名球員`) + sep + T(`${DATA.season} through ${PD.through} vs ${DATA.last}`, `${DATA.season} 至 ${PD.through}，對照 ${DATA.last}`) + sep + T(...P_SORTS[order][1]);
     $("pStatNote").innerHTML = one ? T(`<b>${one.name}</b>: ${(PSTAT_DEF[one.name] || [""])[0]} After <b>${one.k < 10 ? one.k.toFixed(1) : Math.round(one.k)} ${punit(one.unit, Math.round(one.k))}</b>, this stat is half skill and half luck. The league moved ${fmtP(one.shift, one, true)} from last season; each Δ excludes that.`,
       `<b>${one.name}</b>：${(PSTAT_DEF[one.name] || ["", ""])[1]}累積 <b>${one.k < 10 ? one.k.toFixed(1) : Math.round(one.k)} ${punit(one.unit)}</b> 後，這項數據一半是實力、一半是運氣。全聯盟比上季變動 ${fmtP(one.shift, one, true)}，每個 Δ 都已扣除。`) : "";
     $("pStatNote").hidden = !one;
@@ -1562,8 +1583,8 @@
     svg.insertAdjacentHTML("beforeend", rowMark({ exp: r.last, raw: r.now, guess: r.est, s: r.sd }, X, cy, TONE[pVerdict(r)[0]], 1, null, true));
   }
   function playersNote() {
-    $("pNote").innerHTML = T(`<b>How to read it.</b> Early in a season, most changes are noise. <b>Estimate</b> is the level to expect from now on. <b>Δ</b> is our estimate of the real change from last season. <b>p</b> is the probability that the direction of the change is correct: <b>clearly</b> = 95% or more, <b>likely</b> = 90% or more. A player must have sufficient playing time in the two seasons. Click a name to see all stats of that player. In a test on 2024-25 after 12 games, calls with p of 90% or more had the correct direction 93% of the time. For the model and the test, see ${HOWLINK}How it works</a>.`,
-      `<b>怎麼讀。</b>球季初的變化大多是雜訊。<b>估計</b>是往後可以預期的水準。<b>Δ</b> 是我們估計自上季以來的真實變化。<b>p</b> 是變化方向正確的機率：<b>明顯</b> = 95% 以上，<b>可能</b> = 90% 以上。球員在兩季都要有足夠的上場時間才會列出。點球員姓名可看他的所有數據。在 2024-25 球季打完 12 場時的檢驗中，p 在 90% 以上的判斷有 93% 方向正確。模型和檢驗請看${HOWLINK}方法說明</a>。`);
+    $("pNote").innerHTML = T(`<b>How to read it.</b> Early in a season, most changes are noise. <b>Estimate</b> is the level to expect from now on. <b>Δ</b> is our estimate of the real change from last season. <b>p</b> is the probability that the direction of the change is correct: <b>clearly</b> = 95% or more, <b>likely</b> = 90% or more. A player must have sufficient playing time in the two seasons. Click a name to see all stats of that player. The list starts with the most certain changes; <b>Sort</b> changes the order. “Largest change” compares Δ with how much players differ in that stat. In a test on 2024-25 after 12 games, calls with p of 90% or more had the correct direction 93% of the time. For the model and the test, see ${HOWLINK}How it works</a>.`,
+      `<b>怎麼讀。</b>球季初的變化大多是雜訊。<b>估計</b>是往後可以預期的水準。<b>Δ</b> 是我們估計自上季以來的真實變化。<b>p</b> 是變化方向正確的機率：<b>明顯</b> = 95% 以上，<b>可能</b> = 90% 以上。球員在兩季都要有足夠的上場時間才會列出。點球員姓名可看他的所有數據。清單從最確定的變化開始，可用<b>排序</b>更改；「變化最大」是把 Δ 和球員之間在這項數據上的差距相比。在 2024-25 球季打完 12 場時的檢驗中，p 在 90% 以上的判斷有 93% 方向正確。模型和檢驗請看${HOWLINK}方法說明</a>。`);
     setExplainerLinks();
   }
   function drawOvPlayers() {
@@ -1581,6 +1602,7 @@
   if (PD) {
     $("pStat").addEventListener("change", () => { state.pstat = $("pStat").value; pLimit = P_PAGE; render(); });
     $("pTeam").addEventListener("change", () => { state.pteam = $("pTeam").value; pLimit = P_PAGE; render(); });
+    $("pSort").addEventListener("change", () => { state.psort = $("pSort").value; pLimit = P_PAGE; render(); });
     $("pQuery").addEventListener("input", () => { state.pq = $("pQuery").value; pLimit = P_PAGE; drawPlayers(); save(); syncAddr(); });
     $("pShow").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; state.preal = b.dataset.show === "real"; pLimit = P_PAGE; render(); });
   }
