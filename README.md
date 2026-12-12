@@ -13,7 +13,8 @@ of `nba_stabilization`, where this folder is `site/`.
 |---|---|
 | `index.html` | the rank page: tabs Today, Teams, Players and Lab (By stat, Funnel, Table).  Loads `data/ratings.json`.  Addresses `#today`, `#teams`, `#players`, `#lab`, `#bystat`, `#funnel`, `#table`, `#tour` (the older `#overview` and `#byteam` still work).  Deep links: `#teams/MIN` (a team's page), `#tour/MIN` (the tour with that team), `#players/MIN` (a team's players), `#players/<name>` (name search), `#bystat/Net%20Rtg` (a stat; also `#funnel/…`, `#table/…`).  The address bar follows the team, filter or stat on screen |
 | `explainer.html` | static walk-through of the method, English and 繁體中文 (EN/中文 switch; `?lang=zh` or the rank page's saved choice picks the start language).  A back link and a contents list (a fixed column on wide screens).  Each section opens with a plain summary, then the formal text.  Numbers are written in by hand |
-| `build.py` | makes one self-contained file with the data inlined (stdlib only) |
+| `build.py` | makes one self-contained file with the data inlined (stdlib only).  That file takes the fonts from Google Fonts, because it has no `fonts/` folder beside it |
+| `fonts/` | the web fonts and `fonts.css`, served from the site so that no visitor's address goes to a font service: Barlow Condensed and Barlow Semi Condensed 500 / 600 / 700, IBM Plex Sans 400 to 600, IBM Plex Mono 400 / 500 (Latin and Latin Extended, from Google Fonts), with their licences (`OFL-*.txt`, SIL Open Font License 1.1) |
 | `og.png`, `og.svg` | the link-preview picture (1200 × 630) and its source |
 | `data/ratings.json` | generated.  Not in git in `nba_stabilization`; tracked in `wangsix/is-it-real`, where the daily update commits it |
 | `dist/` | generated; not in git |
@@ -256,3 +257,7 @@ Tested and dropped (see the main README):
   `data/ratings.json` holds season-level values computed from them.
 - No NBA or team logos (they need a licence from NBA Properties): the pages use team
   abbreviations and say that the site is not affiliated with the NBA.
+- Privacy: `explainer.html#privacy` says what the site and its two services (GitHub Pages,
+  GoatCounter) record; the rank page's footer links to it.  Keep it true when a service, a
+  stored setting or an outside resource is added.  The pages load nothing from another site
+  but the GoatCounter script.
