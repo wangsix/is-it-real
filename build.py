@@ -17,19 +17,24 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PLACEHOLDER = "/*__DATA__*/null"
+# The site serves its own fonts (fonts/).  The single file has no folder beside it, so it
+# takes the same fonts from Google Fonts.
+LOCAL_FONTS = '<link rel="stylesheet" href="fonts/fonts.css">'
+WEB_FONTS = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700'
+             '&family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">')
 
 
 def build(template: str, data: dict) -> str:
     """``template`` with ``data`` in place of the placeholder.  Raises ValueError if the
     page and the data have different schema versions."""
     m = re.search(r"const SCHEMA = (\d+);", template)
-    if not m or template.count(PLACEHOLDER) != 1:
-        raise ValueError("template has no SCHEMA constant or not exactly one data placeholder")
+    if not m or template.count(PLACEHOLDER) != 1 or template.count(LOCAL_FONTS) != 1:
+        raise ValueError("template has no SCHEMA constant, or not exactly one data placeholder and one font link")
     if data.get("schema_version") != int(m.group(1)):
         raise ValueError(f"data schema {data.get('schema_version')} != page schema {m.group(1)}")
     # "</" would end the <script> element early; "<\/" is the same string in JavaScript
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    return template.replace(PLACEHOLDER, text)
+    return template.replace(LOCAL_FONTS, WEB_FONTS).replace(PLACEHOLDER, text)
 
 
 def main(argv: list[str] | None = None) -> int:

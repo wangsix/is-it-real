@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14.5' fill='%23c8622a'/%3E%3Cg fill='none' stroke='%231b1813' stroke-width='1.8'%3E%3Ccircle cx='16' cy='16' r='14.5'/%3E%3Cpath d='M1.5 16h29M16 1.5v29M6.2 5.4c4.6 5.6 4.6 15.6 0 21.2M25.8 5.4c-4.6 5.6-4.6 15.6 0 21.2'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
   /* Layout: header and four tabs. Today (plain-language front page), Teams (grid + team page), Players, and the Lab
      (interval chart per stat, funnel plot, sortable table) with its own control bar.  The tour is a fifth view
@@ -552,8 +552,8 @@
   DATA.stats.forEach((s, i) => { const o = document.createElement("option"); o.value = i; o.textContent = s.name; $("stat").appendChild(o); });
   MODELS.forEach(([k]) => { const b = document.createElement("button"); b.type = "button"; b.dataset.model = k; b.innerHTML = MLB(k); if (k === "full" && !DATA.has_full) b.disabled = true; $("modelSeg").appendChild(b); });
   priorNames.forEach(nm => { const b = document.createElement("button"); b.type = "button"; b.dataset.prior = nm; b.innerHTML = PLB(nm); $("priorSeg").appendChild(b); });
-  $("srcNote").innerHTML = `<span lang="en">Data: box scores from <a href="https://www.basketball-reference.com/" target="_blank" rel="noopener">Basketball-Reference.com</a> (Sports Reference LLC). Method, definitions and tests: <a class="howlink xl" href="explainer.html" target="_blank" rel="noopener">How it works</a>. This site is not affiliated with the NBA. Questions or errors: <a href="https://github.com/wangsix/is-it-real/issues" target="_blank" rel="noopener">GitHub Issues</a>. <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> counts visits and uses no cookies.</span>` +
-    `<span lang="zh-Hant">資料來源：<a href="https://www.basketball-reference.com/" target="_blank" rel="noopener">Basketball-Reference.com</a>（Sports Reference LLC）逐場數據。方法、定義與檢驗：<a class="howlink xl" href="explainer.html" target="_blank" rel="noopener">方法說明</a>。本站與 NBA 無關。問題或錯誤：<a href="https://github.com/wangsix/is-it-real/issues" target="_blank" rel="noopener">GitHub Issues</a>。以 <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> 統計造訪次數，不使用 cookie。</span>`;
+  $("srcNote").innerHTML = `<span lang="en">Data: box scores from <a href="https://www.basketball-reference.com/" target="_blank" rel="noopener">Basketball-Reference.com</a> (Sports Reference LLC). Method, definitions and tests: <a class="howlink xl" href="explainer.html" target="_blank" rel="noopener">How it works</a>. This site is not affiliated with the NBA. Questions or errors: <a href="https://github.com/wangsix/is-it-real/issues" target="_blank" rel="noopener">GitHub Issues</a>. <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> counts visits and uses no cookies: see <a class="xl" data-hash="#privacy" href="explainer.html#privacy" target="_blank" rel="noopener">Privacy</a>.</span>` +
+    `<span lang="zh-Hant">資料來源：<a href="https://www.basketball-reference.com/" target="_blank" rel="noopener">Basketball-Reference.com</a>（Sports Reference LLC）逐場數據。方法、定義與檢驗：<a class="howlink xl" href="explainer.html" target="_blank" rel="noopener">方法說明</a>。本站與 NBA 無關。問題或錯誤：<a href="https://github.com/wangsix/is-it-real/issues" target="_blank" rel="noopener">GitHub Issues</a>。以 <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> 統計造訪次數，不使用 cookie，詳見<a class="xl" data-hash="#privacy" href="explainer.html#privacy" target="_blank" rel="noopener">隱私說明</a>。</span>`;
 
   const S = () => DATA.stats[state.stat];
   const hasFull = st => st.beta != null;
@@ -760,7 +760,7 @@
   // explainer.html is next to index.html; the single-file build (data inlined) has no such file
   const EXPLAINER = INLINE ? "https://claude.ai/artifact/EFjwZa4phhtrLgaZqVXpQD" : "explainer.html";
   // Same tab when explainer.html is next to this page: a claude.ai artifact cannot open its second page in a new tab.
-  const setExplainerLinks = () => { const u = EXPLAINER + (ZH() ? "?lang=zh" : "?lang=en"); [$("howLink"), ...document.querySelectorAll("a.xl")].forEach(a => { a.href = u; if (!INLINE) a.removeAttribute("target"); }); };
+  const setExplainerLinks = () => { const u = EXPLAINER + (ZH() ? "?lang=zh" : "?lang=en"); [$("howLink"), ...document.querySelectorAll("a.xl")].forEach(a => { a.href = u + (a.dataset.hash || ""); if (!INLINE) a.removeAttribute("target"); }); };   // data-hash: a section of that page
 
   // ---------- scales ----------
   // One x-range per stat, covering every model, prior and the 95% range, so switching
