@@ -16,6 +16,7 @@ of `nba_stabilization`, where this folder is `site/`.
 | `build.py` | makes one self-contained file with the data inlined (stdlib only).  That file takes the fonts from Google Fonts, because it has no `fonts/` folder beside it |
 | `fonts/` | the web fonts and `fonts.css`, served from the site so that no visitor's address goes to a font service: Barlow Condensed and Barlow Semi Condensed 500 / 600 / 700, IBM Plex Sans 400 to 600, IBM Plex Mono 400 / 500 (Latin and Latin Extended, from Google Fonts), with their licences (`OFL-*.txt`, SIL Open Font License 1.1) |
 | `og.png`, `og.svg` | the link-preview picture (1200 × 630) and its source |
+| `data/history/`, `data/trend/` | generated, for the date control and the team trend chart: `history/<date>.json` is the export as of that date (numbers rounded to 4 decimals), `history/index.json` lists the dates, `trend/<stat>.json` has every team's row fields as arrays over those dates.  Written by `nba-stab history-add` (the daily update) and `nba-stab history-backfill` (all dates again, after a change of the model).  Tracked in `wangsix/is-it-real` only |
 | `data/ratings.json` | generated.  Not in git in `nba_stabilization`; tracked in `wangsix/is-it-real`, where the daily update commits it |
 | `dist/` | generated; not in git |
 
@@ -173,22 +174,32 @@ is in order of p (most certain first), and the count line says so.  A Sort contr
 player's stats always come in the fixed stat order.  Uses the
 `players` block.
 
+Done: **Date control and trend chart.**  `?asof=YYYY-MM-DD` shows the whole page as of a
+past date: the page then loads `data/history/<date>.json` in place of `ratings.json`, and
+a line under the header says so.  A change of date loads the page again (the data is read
+once per load); the date is in the address, not in the saved settings.  The control in
+the header (previous / next game day, a date field, Latest) appears when
+`data/history/index.json` exists.  A snapshot is what the current model says with the
+games through that date (`nba-stab export --as-of`), not what the site showed that day;
+the rosters and this season's player names and ages are not dated.  The team page has a
+trend chart: for one stat (Net Rtg at first), the estimate and its 68% band, the raw
+value, the pre-season expectation and the league average against the date, under the
+chosen prior and model, from `data/trend/<stat>.json`.  A click on a day opens the site
+as of that day.  The single-file build has neither.
+
 Next, in this order:
 
-1. **Fan chart per team** (team page).  The raw season-to-date value, the
-   estimate and its ±1 SD band against game number, with the prior as a dashed line.
-   Needs the estimate after each game in `ratings.json` (new keys: schema stays 1).
-2. **Bump chart.**  Each team's rank by estimated Net Rtg after each game.  Uses the
-   per-game estimates of item 1; useful from about game 20.
-3. **Calibration page.**  How well the estimates at games 10, 20 and 41 predicted
+1. **Bump chart.**  Each team's rank by estimated Net Rtg after each game day, as a view
+   in the Lab.  Uses the trend files; useful from about game 20.
+2. **Calibration page.**  How well the estimates at games 10, 20 and 41 predicted
    the rest of past seasons, and the coverage of the 68% / 95% ranges.  Most of the
    back-test code exists.
-4. **Rest-of-season projection and seeding odds.**  Simulate the remaining schedule
+3. **Rest-of-season projection and seeding odds.**  Simulate the remaining schedule
    from the estimates and their uncertainty: expected wins with a range, a 30 × seed
    probability heatmap, remaining strength of schedule.  Needs the remaining schedule
    (`br_games.csv` has played games only), a win-probability model, and the
    conference, play-in and tie-break rules.  Useful from about game 20.
-5. **Recent-stretch check** ("slump" / "surge"; team page).  Not started.  It answers one
+4. **Recent-stretch check** ("slump" / "surge"; team page).  Not started.  It answers one
    question: is a team's recent run of games more than luck?  For a recent window of w games
    against all earlier games it gives three numbers:
    - the swing in noise units: (recent − earlier) / (σ_e · √(1/w + 1/n_earlier));
@@ -231,7 +242,7 @@ Next, in this order:
       table).  The numbers above came from one-off scripts and are not in the repository.
    2. Repeat it for the other stats, and for a fixed window as the only choice.
    3. Add what the page needs to `ratings.json`: the recent-window value and the earlier
-      value per team and stat (item 1's per-game values would also cover it).
+      value per team and stat.
    4. Draw it on the team page.  An earlier offer to build it was declined on 2026-12-04:
       ask before starting.
 
