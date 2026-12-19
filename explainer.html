@@ -445,6 +445,8 @@
     <dt>Δ vs lg</dt><dd>raw minus last season's value, with the league-wide shift taken out</dd>
     <dt>z</dt><dd>Δ divided by the sampling noise of the two values. |z| &gt; 2 is probably not luck alone, but z does not show the cause</dd>
     <dt>k</dt><dd>the number of games after which the stat is half signal. With a small k, this season's games quickly have more weight than the prior</dd>
+    <dt>date</dt><dd>The date control in the header shows the whole site as of a past date. You see what the current model says with the games through that date, not what the site showed on that day. The rosters and the players' names and ages have no dates: they are the current ones</dd>
+    <dt>trend chart</dt><dd>On a team's page, one stat against the date: the thick line is the estimate, the grey band its 68% range, the dotted line with a circle the raw value, the long dashes the pre-season expectation, the short dashes the league average. It uses the chosen model and prior. Click a day to open the site as of that day</dd>
   </dl>
   <dl class="kv" lang="zh-Hant">
     <dt>色帶／細線</dt><dd>所選模型與先驗下，真實水準的 68%／95% 區間。色帶仍包含箭頭的起點時是灰色；不包含時才有顏色：往好的方向是綠色，往差的方向是紅色，沒有好壞之分的，升高用綠色、降低用紅色，標籤則寫升高／降低。這是 68% 的標準，而且沒有計入上季數值本身的雜訊。「球員」頁的顏色則以 p ≥ 90% 為準</dd>
@@ -461,6 +463,8 @@
     <dt>Δ 相對聯盟</dt><dd>本季原始值減上季數值，並扣除全聯盟的整體變動</dd>
     <dt>z</dt><dd>Δ 除以兩個數值的抽樣雜訊；|z| &gt; 2 不太可能只是運氣，但無法說明原因</dd>
     <dt>k</dt><dd>該數據達到一半訊號所需的場數；k 越小，本季比賽越快蓋過先驗</dd>
+    <dt>日期</dt><dd>頁首的日期控制會把整個網站切到過去的某一天。看到的是現在的模型用到當天為止的比賽算出的結果，不是網站當天實際顯示的內容。球隊名單和球員的姓名、年齡沒有日期，用的是目前的資料</dd>
+    <dt>走勢圖</dt><dd>球隊頁上，一項數據隨日期的變化：粗線是估計值，灰帶是它的 68% 區間，虛線加圓圈是本季原始值，長劃線是季前預期，短劃線是聯盟平均。使用所選的模型與先驗。按某一天可把網站切到那一天</dd>
   </dl>
   <p class="small" lang="en">Data: box scores from <a href="https://www.basketball-reference.com/" target="_blank" rel="noopener">Basketball-Reference.com</a> (Sports Reference LLC). Curves and k from 2015-16 to 2024-25; rankings updated daily during 2026-27. Narsu's table: <a href="https://fansided.com/2017/12/21/nylon-calculus-team-stats-noise-stabilization-thunder/" target="_blank" rel="noopener">Nylon Calculus, 2017</a>. Computed with the <code>nba-stabilization</code> package. Not affiliated with the NBA. Questions, errors or feedback: <a href="https://github.com/wangsix/is-it-real/issues" target="_blank" rel="noopener">GitHub Issues</a>. Visits are counted with <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a>, without cookies.</p>
   <p class="small" lang="zh-Hant">資料：<a href="https://www.basketball-reference.com/" target="_blank" rel="noopener">Basketball-Reference.com</a>（Sports Reference LLC）逐場技術統計。曲線與 k 取自 2015-16 至 2024-25；排名於 2026-27 球季每日更新。Narsu 的表格：<a href="https://fansided.com/2017/12/21/nylon-calculus-team-stats-noise-stabilization-thunder/" target="_blank" rel="noopener">Nylon Calculus，2017</a>。以 <code>nba-stabilization</code> 套件計算。本站與 NBA 無關。問題、錯誤或意見：<a href="https://github.com/wangsix/is-it-real/issues" target="_blank" rel="noopener">GitHub Issues</a>。以 <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> 統計造訪次數，不使用 cookie。</p>

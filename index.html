@@ -109,6 +109,22 @@
   .ctl > span { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
   .step { font: inherit; font-size: 15px; line-height: 1; width: 30px; height: 30px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--fg); cursor: pointer; }
   .step:hover { border-color: var(--muted); }
+  /* the date control: the ratings as of a past date (?asof=YYYY-MM-DD) */
+  .asofbar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .asofbar > span:first-child { text-transform: uppercase; letter-spacing: .08em; font-size: 11.5px; margin-right: 2px; }
+  .asofbar input[type=date] { font: inherit; font-size: 13px; height: 30px; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--fg); color-scheme: light dark; }
+  :root[data-theme="light"] .asofbar input[type=date] { color-scheme: light; } :root[data-theme="dark"] .asofbar input[type=date] { color-scheme: dark; }
+  .asofbar .step:disabled { opacity: .4; cursor: default; }
+  .asofbar .latest { font: inherit; font-size: 13px; height: 30px; padding: 0 10px; border: 1px solid var(--accent); border-radius: 999px; background: transparent; color: var(--accent); cursor: pointer; }
+  .asofnote { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; font-size: 14px; margin: 10px 0 0; }
+  .asofnote button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+  /* the trend chart on the team page */
+  .trend { margin: 4px 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .trend .ctl { margin-bottom: 6px; }
+  .trend .legend { margin-bottom: 4px; }
+  #trend { width: 100%; height: auto; display: block; cursor: crosshair; touch-action: pan-y; }
+  #trend text { font-family: var(--body); }
+  #trendStatus { min-height: 2.6em; }
   select { font: inherit; font-size: 14px; padding: 5px 26px 5px 9px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--fg); }
   .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; }
   .seg button { font: inherit; font-size: 13px; padding: 5px 10px; border: 0; background: var(--surface); color: var(--muted); cursor: pointer; }
@@ -352,7 +368,12 @@
     <span class="sub" id="subtitle"></span>
     <span class="hlinks"><a class="howlink" href="#tour"><span class="bi"><span lang="en">Tour</span><span lang="zh-Hant">導覽</span></span></a>
       <a class="howlink" id="howLink" href="explainer.html" target="_blank" rel="noopener"><span class="bi"><span lang="en">How it works ↗</span><span lang="zh-Hant">方法說明 ↗</span></span></a></span>
+    <div class="asofbar" id="asofBar" hidden><span><span class="bi"><span lang="en">Date</span><span lang="zh-Hant">日期</span></span></span>
+      <button type="button" class="step" id="asofPrev">‹</button><input type="date" id="asofDate"><button type="button" class="step" id="asofNext">›</button>
+      <button type="button" class="latest" id="asofLatest" hidden><span class="bi"><span lang="en">Latest</span><span lang="zh-Hant">回到最新</span></span></button></div>
   </header>
+
+  <p class="asofnote" id="asofNote" role="status" hidden></p>
 
   <!-- four doors: Today (the story), Teams, Players, and the Lab (every stat, model and prior) -->
   <nav class="tabs" aria-label="Views">
@@ -425,6 +446,12 @@
     <div class="panel" id="teamPanel">
       <div class="card-head"><h2 id="teamName"></h2><span class="sub" id="teamSub"></span></div>
       <p class="tstory" id="teamStory"></p>
+      <div class="trend" id="trendBox" hidden>
+        <div class="ctl"><span><span class="bi"><span lang="en">Over the season</span><span lang="zh-Hant">本季走勢</span></span></span><select id="trendStat" aria-label="Stat"></select></div>
+        <div class="legend" id="legendT"></div>
+        <svg id="trend" role="img"></svg>
+        <div id="trendStatus" class="status" aria-live="polite"></div>
+      </div>
       <div class="ctl" style="margin-bottom:8px"><span><span class="bi"><span lang="en">Compare with</span><span lang="zh-Hant">比較對象</span></span></span><div class="seg cmpseg" role="group" aria-label="Compare with"><button type="button" data-cmp="avg"><span class="bi"><span lang="en">League average</span><span lang="zh-Hant">聯盟平均</span></span></button><button type="button" data-cmp="last"><span class="bi"><span lang="en">Last season</span><span lang="zh-Hant">上季</span></span></button></div></div>
       <div class="legend" id="legend2"></div>
       <div class="tc" id="teamCard"></div>
@@ -468,12 +495,23 @@
     const p = document.createElement("p"); p.className = "note"; p.setAttribute("role", "alert");
     p.textContent = msg; document.querySelector("main").prepend(p);
   };
+  // ?asof=YYYY-MM-DD shows the ratings as of a past date: data/history/<date>.json, which is what
+  // the current model says with the games through that date (nba_stabilization/history.py).  A
+  // change of date loads the page again with the new address; the data is read once per load.
+  const ASOF = INLINE ? null : (/^\d{4}-\d{2}-\d{2}$/.exec(new URLSearchParams(location.search).get("asof") || "") || [null])[0];
+  const DATA_URL = ASOF ? `data/history/${ASOF}.json` : "data/ratings.json";
+  const goDate = d => { const u = new URL(location.href); if (d) u.searchParams.set("asof", d); else u.searchParams.delete("asof"); if (u.href !== location.href) location.href = u.href; };
   const ready = INLINE ? Promise.resolve(INLINE)
-    : fetch("data/ratings.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+    : fetch(DATA_URL, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
   ready.then(DATA => {
-    if (DATA.schema_version !== SCHEMA) return fail(`This page reads data schema ${SCHEMA}, but data/ratings.json has schema ${DATA.schema_version}. Rebuild the page or the data.`);
+    if (DATA.schema_version !== SCHEMA) return fail(`This page reads data schema ${SCHEMA}, but ${DATA_URL} has schema ${DATA.schema_version}. Rebuild the page or the data.`);
     start(DATA);
-  }, err => fail(`Could not load data/ratings.json (${err.message}). Serve this folder over HTTP (python3 -m http.server --directory site) or use the single-file build (python site/build.py).`));
+  }, err => {
+    if (!ASOF) return fail(`Could not load data/ratings.json (${err.message}). Serve this folder over HTTP (python3 -m http.server --directory site) or use the single-file build (python site/build.py).`);
+    fail(`There is no data for ${ASOF}. `);
+    const a = document.createElement("a"); a.href = location.pathname + location.hash; a.textContent = "Show the latest ratings";
+    document.querySelector("main > p.note").appendChild(a);
+  });
 
   function start(DATA) {
   const $ = id => document.getElementById(id);
@@ -486,7 +524,7 @@
   const priorNames = DATA.stats[0].priors.map(p => p.name);
   const MODELS = [["season", "Season average", "季平均"], ["form", "Current form", "近況"], ["full", "Full strength", "完整戰力"]];
   const defaultLang = /^zh/i.test(navigator.language || "") ? "zh" : "en";
-  let state = { theme: "auto", lang: defaultLang, view: "overview", model: "form", stat: 0, team: null, prior: priorNames.includes("continuity-adjusted") ? "continuity-adjusted" : priorNames[priorNames.length - 1], band2: true, autosort: true, sortKey: null, sortDir: 1, pstat: "all", pteam: "all", pq: "", preal: true, psort: "p" };
+  let state = { theme: "auto", lang: defaultLang, view: "overview", model: "form", stat: 0, team: null, prior: priorNames.includes("continuity-adjusted") ? "continuity-adjusted" : priorNames[priorNames.length - 1], band2: true, autosort: true, sortKey: null, sortDir: 1, pstat: "all", pteam: "all", pq: "", preal: true, psort: "p", tstat: "Net Rtg" };
   try { const s = JSON.parse(localStorage.getItem("shrunk-ratings") || "null"); if (s) state = Object.assign(state, s); } catch (e) {}
   if (!(state.stat < DATA.stats.length)) state.stat = 0;
   if (!priorNames.includes(state.prior)) state.prior = priorNames[priorNames.length - 1];
@@ -1035,6 +1073,135 @@
                  : `<span>${SW.box('<path d="M7,1.5 L12.5,11 L1.5,11 Z" fill="var(--good)"/><path d="M19,12.5 L24.5,3 L13.5,3 Z" fill="var(--bad)"/>')} ${B("outside: better / worse", "帶外：較好／較差")}</span>`);
   }
 
+  // ---------- the date control ----------
+  // data/history/index.json lists the dates that have a snapshot.  Without it (the single-file build,
+  // or a site with no history) the control stays hidden.
+  let HDATES = null;
+  function drawAsof() {
+    const bar = $("asofBar"), note = $("asofNote");
+    note.hidden = !ASOF;
+    if (ASOF) {
+      note.innerHTML = T(`You are looking at <b>${ASOF}</b>: what the current model says with the games through that date. `, `你正在看 <b>${ASOF}</b>：現在的模型用到當天為止的比賽算出的結果。`) +
+        `<button type="button" id="asofBack">${T("Back to the latest", "回到最新")}</button>`;
+      $("asofBack").onclick = () => goDate(null);
+    }
+    if (!HDATES || HDATES.length < 2) { bar.hidden = true; return; }
+    bar.hidden = false;
+    const last = HDATES[HDATES.length - 1], cur = ASOF || last, i = HDATES.indexOf(cur), inp = $("asofDate");
+    inp.min = HDATES[0]; inp.max = last; inp.value = cur;
+    inp.setAttribute("aria-label", T("Show the ratings as of this date", "顯示這一天的排名"));
+    $("asofPrev").disabled = i <= 0; $("asofNext").disabled = i < 0 || i >= HDATES.length - 1;
+    $("asofPrev").setAttribute("aria-label", T("Previous game day", "前一個比賽日")); $("asofNext").setAttribute("aria-label", T("Next game day", "下一個比賽日"));
+    $("asofPrev").title = $("asofPrev").getAttribute("aria-label"); $("asofNext").title = $("asofNext").getAttribute("aria-label");
+    $("asofLatest").hidden = !ASOF;
+  }
+  // the newest snapshot on or before d; the newest of all is the latest ratings, with no date in the address
+  const toDate = d => { if (!HDATES || !d) return; const ok = HDATES.filter(x => x <= d), pick = ok.length ? ok[ok.length - 1] : HDATES[0]; goDate(pick === HDATES[HDATES.length - 1] ? null : pick); };
+  if (!INLINE) {
+    fetch("data/history/index.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(x => { HDATES = x && Array.isArray(x.dates) ? x.dates : null; drawAsof(); }).catch(() => {});
+    $("asofDate").addEventListener("change", () => toDate($("asofDate").value));
+    const stepDate = k => { const i = HDATES.indexOf(ASOF || HDATES[HDATES.length - 1]); if (i + k >= 0 && i + k < HDATES.length) toDate(HDATES[i + k]); };
+    $("asofPrev").addEventListener("click", () => stepDate(-1)); $("asofNext").addEventListener("click", () => stepDate(1));
+    $("asofLatest").addEventListener("click", () => goDate(null));
+  }
+
+  // ---------- the trend chart on the team page ----------
+  // data/trend/<stat>.json has every team's row fields as arrays over the snapshot dates, so the
+  // chart uses the same fields as the rest of the page: the chosen prior and model.
+  const trendSlug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");   // history.slug
+  const TREND = new Map();
+  const loadTrend = name => { if (!TREND.has(name)) TREND.set(name, INLINE ? Promise.resolve(null) : fetch(`data/trend/${trendSlug(name)}.json`, { cache: "no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null)); return TREND.get(name); };
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const dayLabel = d => { const [, m, dd] = d.split("-").map(Number); return T(`${MONTHS[m - 1]} ${dd}`, `${m}/${dd}`); };
+  function drawTrend(team) {
+    const box = $("trendBox"), sel = $("trendStat");
+    if (INLINE) { box.hidden = true; return; }
+    if (!sel.options.length) { DATA.stats.forEach(st => sel.appendChild(new Option(st.name, st.name))); sel.addEventListener("change", () => { state.tstat = sel.value; save(); drawTrend(state.team); }); }
+    const st = DATA.stats.find(x => x.name === state.tstat) || DATA.stats[0];
+    state.tstat = st.name; sel.value = st.name;
+    loadTrend(st.name).then(t => { if (state.team === team && state.tstat === st.name && state.view === "byteam") paintTrend(t, st, team); });
+  }
+  function paintTrend(t, st, team) {
+    const box = $("trendBox"), c = t && t.teams && t.teams[team];
+    const key = state.prior + sfx(st), E = c && c[key], SDs = c && c[key + " sd"];
+    const all = E && SDs ? t.dates.map((d, i) => i).filter(i => E[i] != null && SDs[i] != null) : [];
+    if (all.length < 2) { box.hidden = true; return; }
+    box.hidden = false;
+    const M = c[state.prior + " mean"] || [], R = c.raw || [], G = c.g || [];
+    const LM = state.model === "full" && hasFull(st) && t.league_mean_full.some(v => v != null) ? t.league_mean_full : t.league_mean;
+    const svg = $("trend"), W = Math.max(280, Math.round(svg.getBoundingClientRect().width) || 640), narrow = W < 520, H = narrow ? 200 : 230;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
+    const L = 44, Rt = W - (narrow ? 12 : 92), top = 16, bot = H - 26;
+    const day = d => Date.parse(d + "T00:00:00Z") / 864e5, d0 = day(t.dates[all[0]]), d1 = day(t.dates[all[all.length - 1]]);
+    const X = i => L + (day(t.dates[i]) - d0) / Math.max(1, d1 - d0) * (Rt - L);
+    // The scale covers the estimate's 95% range, the prior and the league average.  The raw value
+    // of the first games is far outside this range and is clipped.
+    let lo = Infinity, hi = -Infinity;
+    const take = v => { if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } };
+    all.forEach(i => { take(E[i] - 2 * SDs[i]); take(E[i] + 2 * SDs[i]); take(M[i]); take(LM[i]); if (G[i] >= 10) take(R[i]); });
+    const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+    const Y = v => bot - (v - lo) / (hi - lo) * (bot - top);
+    const sc = isPct(st) ? 100 : 1, span = (hi - lo) * sc, step = [0.5, 1, 2, 2.5, 5, 10, 20, 25, 50].find(x => span / x <= 6) || 100;
+    for (let v = Math.ceil(lo * sc / step) * step; v <= hi * sc + 1e-9; v += step) {
+      svg.appendChild(el("line", { x1: L, x2: Rt, y1: Y(v / sc), y2: Y(v / sc), stroke: "var(--line)", "stroke-width": 1 }));
+      svg.appendChild(el("text", { x: L - 6, y: Y(v / sc) + 4, "font-size": 12, fill: "var(--muted)", "text-anchor": "end" }, fmt(v / sc, st)));
+    }
+    // x ticks: the first day, then the 1st and the 15th of each month where there is room
+    let lastX = -99;
+    all.forEach((i, n) => { const dd = +t.dates[i].slice(8); if (n && dd !== 1 && dd !== 15) return; const x = X(i); if (x - lastX < 46 || Rt - x < 0) return; lastX = x;
+      svg.appendChild(el("text", { x, y: H - 8, "font-size": 12, fill: "var(--muted)", "text-anchor": n ? "middle" : "start" }, dayLabel(t.dates[i]))); });
+    const path = (arr, ok = () => true) => { let d = "", pen = false; all.forEach(i => { if (arr[i] == null || !ok(i)) { pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + "," + Y(arr[i]).toFixed(1); pen = true; }); return d; };
+    const id = "trendClip"; svg.insertAdjacentHTML("beforeend", `<defs><clipPath id="${id}"><rect x="${L}" y="${top - 6}" width="${Rt - L + 8}" height="${bot - top + 12}"/></clipPath></defs>`);
+    svg.appendChild(el("path", { d: path(LM), fill: "none", stroke: "var(--fg)", "stroke-width": 1, "stroke-dasharray": "3 3" }));
+    svg.appendChild(el("path", { d: path(M), fill: "none", stroke: "var(--muted)", "stroke-width": 1.5, "stroke-dasharray": "9 5" }));
+    const upper = all.map(i => X(i).toFixed(1) + "," + Y(E[i] + SDs[i]).toFixed(1)), lower = all.slice().reverse().map(i => X(i).toFixed(1) + "," + Y(E[i] - SDs[i]).toFixed(1));
+    svg.appendChild(el("polygon", { points: upper.concat(lower).join(" "), fill: "var(--muted)", opacity: BAND_OP[0] }));
+    svg.appendChild(el("path", { d: path(R), fill: "none", stroke: "var(--fg)", "stroke-width": 1.2, "stroke-dasharray": "1.5 3", opacity: .6, "clip-path": `url(#${id})` }));
+    svg.appendChild(el("path", { d: path(E), fill: "none", stroke: "var(--fg)", "stroke-width": 2, "stroke-linejoin": "round" }));
+    const end = all[all.length - 1];
+    if (R[end] != null) svg.appendChild(el("circle", { cx: X(end), cy: Math.max(top - 4, Math.min(bot + 4, Y(R[end]))), r: 3.6, fill: "var(--surface)", stroke: "var(--fg)", "stroke-width": 1.5 }));
+    svg.appendChild(el("circle", { cx: X(end), cy: Y(E[end]), r: 3.2, fill: "var(--fg)" }));
+    if (!narrow) {   // values at the right end; the two labels are kept 14px apart
+      let ye = Y(E[end]) + 4, yr = R[end] == null ? null : Math.max(top + 4, Math.min(bot + 4, Y(R[end]) + 4));
+      if (yr != null && Math.abs(ye - yr) < 14) { if (yr < ye) yr = ye - 14; else yr = ye + 14; }
+      svg.appendChild(el("text", { x: Rt + 10, y: ye, "font-size": 13, fill: "var(--fg)", "font-weight": 600 }, `${T("est", "估計")} ${fmt(E[end], st)}`));
+      if (yr != null) svg.appendChild(el("text", { x: Rt + 10, y: yr, "font-size": 13, fill: "var(--muted)" }, `${T("raw", "本季")} ${fmt(R[end], st)}`));
+    }
+    // the day that the page shows, and the day under the pointer
+    const here = ASOF ? t.dates.indexOf(ASOF) : -1;
+    if (here >= 0 && all.includes(here)) {
+      svg.appendChild(el("line", { x1: X(here), x2: X(here), y1: top - 4, y2: bot, stroke: "var(--accent)", "stroke-width": 1.5 }));
+      svg.appendChild(el("text", { x: Math.min(X(here) + 5, Rt - 40), y: top + 6, "font-size": 12, fill: "var(--accent)", "font-weight": 600 }, dayLabel(ASOF)));
+    }
+    const guide = el("line", { y1: top - 4, y2: bot, stroke: "var(--muted)", "stroke-width": 1, visibility: "hidden", "pointer-events": "none" }); svg.appendChild(guide);
+    const dot = el("circle", { r: 4, fill: "var(--fg)", stroke: "var(--surface)", "stroke-width": 1.5, visibility: "hidden", "pointer-events": "none" }); svg.appendChild(dot);
+    const read = i => {
+      const status = $("trendStatus");
+      if (i == null) { guide.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden");
+        status.innerHTML = `<span class="hint">${T("Hover over or tap the chart to read a day. Click to open the whole site as of that day.", "滑鼠移到或點一下圖表可看某一天；按一下可把整個網站切到那一天。")}</span>`; return; }
+      guide.setAttribute("x1", X(i)); guide.setAttribute("x2", X(i)); guide.setAttribute("visibility", "visible");
+      dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(E[i])); dot.setAttribute("visibility", "visible");
+      status.innerHTML = `<b>${t.dates[i]}</b> · ${T(`${G[i]} games`, `${G[i]} 場`)} · ${T("raw", "本季")} ${fmt(R[i], st)} · ${T("estimate", "估計")} <b>${fmt(E[i], st)}</b> ± ${fmtSd(SDs[i], st)}` +
+        (M[i] != null ? ` · ${T("expected", "季前預期")} ${fmt(M[i], st)}` : "");
+    };
+    const nearest = ev => { const r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width; let best = all[0]; all.forEach(i => { if (Math.abs(X(i) - x) < Math.abs(X(best) - x)) best = i; }); return best; };
+    let tapped = null;
+    svg.onpointermove = ev => read(nearest(ev));
+    svg.onpointerleave = ev => { if (ev.pointerType === "mouse") read(null); };
+    // a mouse click goes to that day; a touch reads it first and goes on the second tap of the same day
+    svg.onclick = ev => { const i = nearest(ev); if (lastPointer !== "mouse" && tapped !== i) { tapped = i; read(i); return; } toDate(t.dates[i]); };
+    svg.onpointerdown = ev => { lastPointer = ev.pointerType; };
+    svg.setAttribute("aria-label", T(`${team} ${st.name} over the season: the estimate went from ${fmt(E[all[0]], st)} on ${t.dates[all[0]]} to ${fmt(E[end], st)} on ${t.dates[end]}.`,
+                                     `${team} ${st.name} 本季走勢：估計值從 ${t.dates[all[0]]} 的 ${fmt(E[all[0]], st)} 到 ${t.dates[end]} 的 ${fmt(E[end], st)}。`));
+    $("legendT").innerHTML =
+      `<span>${SW.band()} ${B("68% range of the estimate", "估計值的 68% 區間")}</span>` +
+      `<span>${SW.box('<line x1="1" x2="25" y1="7" y2="7" stroke="var(--fg)" stroke-width="2"/>')} ${B("estimate", "估計值")}</span>` +
+      `<span>${SW.raw()} ${B("this season raw", "本季原始值")}</span>` +
+      `<span>${SW.box('<line x1="1" x2="25" y1="7" y2="7" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="9 5"/>')} ${B("expected before the season", "季前預期")}</span>` +
+      `<span>${SW.box('<line x1="1" x2="25" y1="7" y2="7" stroke="var(--fg)" stroke-dasharray="3 3"/>')} ${B("league average", "聯盟平均")}</span>`;
+    read(null);
+  }
+
   // ---------- view: by team ----------
   function drawTeam() {
     const team = state.team && DATA.teams.includes(state.team) ? state.team : sortedRows(DATA.stats[0])[0].team;
@@ -1077,6 +1244,7 @@
     }));
     $("teamCard").onpointerleave = ev => { if (ev.pointerType === "mouse") stripRead(null); };   // a tap also ends in pointerleave: keep its readout
     stripRead(null);
+    drawTrend(team);
   }
   // All teams by estimated point margin under the chosen model and prior, best first; the left edge
   // carries the same better / worse colour as the labels, so the grid doubles as a standings table.
@@ -1985,6 +2153,7 @@
   }
   function render() {
     applyLang();
+    drawAsof();
     VIEWS.forEach(v => { $("v-" + v).hidden = v !== state.view; });
     if (!PD) $("v-players").hidden = true;
     const lab = LAB.includes(state.view);
