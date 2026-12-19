@@ -1141,7 +1141,7 @@
     all.forEach(i => { take(E[i] - 2 * SDs[i]); take(E[i] + 2 * SDs[i]); take(M[i]); take(LM[i]); if (G[i] >= 10) take(R[i]); });
     const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
     const Y = v => bot - (v - lo) / (hi - lo) * (bot - top);
-    const sc = isPct(st) ? 100 : 1, span = (hi - lo) * sc, step = [0.5, 1, 2, 5, 10, 20, 50].find(x => span / x <= 5) || 100;
+    const sc = isPct(st) ? 100 : 1, span = (hi - lo) * sc, step = [0.5, 1, 2, 2.5, 5, 10, 20, 25, 50].find(x => span / x <= 6) || 100;
     for (let v = Math.ceil(lo * sc / step) * step; v <= hi * sc + 1e-9; v += step) {
       svg.appendChild(el("line", { x1: L, x2: Rt, y1: Y(v / sc), y2: Y(v / sc), stroke: "var(--line)", "stroke-width": 1 }));
       svg.appendChild(el("text", { x: L - 6, y: Y(v / sc) + 4, "font-size": 12, fill: "var(--muted)", "text-anchor": "end" }, fmt(v / sc, st)));
